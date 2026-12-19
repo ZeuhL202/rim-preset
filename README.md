@@ -19,7 +19,8 @@ RimWorld 1.6 と 1.7 対応で、作者 Zeuhl の「Better Beds」という Mod 
 2. `rimmod.py new` で決定的にひな形を生成
 3. `references/modding-reference.md` を参照して Def・パッチ・C#・翻訳を作り込む
 4. `rimmod.py validate` で検証、C# があれば `dotnet build` でビルド確認
-5. 結果と残作業（テクスチャ差し替えなど）を報告
+5. `rimmod.py defcheck` で Defs の XML を RimWorld の実際の C# 型と照合
+6. 結果と残作業（テクスチャ差し替えなど）を報告
 
 ### 他のプロジェクトでも使う
 
@@ -58,6 +59,23 @@ python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate ./Better
 | `--no-examples` | サンプル Def・テクスチャを生成しない |
 | `--json` | 結果を JSON で出力（AI 向け） |
 
+### Def チェッカー
+
+```bash
+python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py defcheck ./BetterBeds
+```
+
+Defs の XML を、RimWorld の参照アセンブリ（NuGet の Krafs.Rimworld.Ref、初回に自動ダウンロードして `~/.cache/rimmod` に保存）の実際の C# 型と照合します。
+About.xml の対応バージョンごとに、そのバージョンで読み込まれるフォルダだけを検査します。
+
+- 存在しないフィールド名（`<restFalFactor>` のような打ち間違い）
+- enum の不正な値（`<drugCategory>Sociall</drugCategory>` など）
+- `Class="..."` の型が存在しない／代入できない（Mod 自身の DLL の型も解決）
+- Mod 自身の Def への参照の打ち間違い（`HerbalTea_Relaxd` など）
+- リストの子が `<li>` でない
+
+.NET 10 SDK が必要です。バニラの defName や `ParentName` の実在は、ゲームの XML が無いため検査できません。
+
 ## 生成されるもの
 
 ```
@@ -75,6 +93,9 @@ BetterBeds/
 ├── CLAUDE.md                  生成した Mod で AI が作業するための規約
 └── README.md
 ```
+
+完成例として、このスキルで生成して作り込んだ [`examples/HerbalTea`](examples/HerbalTea)（ハーブティーを追加する Mod）があります。
+CI の成果物 `HerbalTea` から、ビルド済みの Mod をダウンロードできます。
 
 ## C# ビルドについて
 

@@ -17,3 +17,5 @@ RimWorld Mod `ZeuhL.HerbalTea`（対応: 1.6, 1.7）。
 ## 検証
 変更後は rimworld-mod-scaffold スキルの検証を実行する:
 `python3 <skill>/scripts/rimmod.py validate .`
+Defs を変更したら、XML の要素名・enum 値・Class・自作 Def への参照も実際の C# 型と照合する（.NET 10 SDK が必要。C# があれば先にビルド）:
+`python3 <skill>/scripts/rimmod.py defcheck .`

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <RecipeDef>
+    <defName>Fix_MakeTonicBatch</defName>
+    <label>make tonic batch</label>
+    <description>Make four tonics at once.</description>
+    <jobString>Making tonic.</jobString>
+    <workAmount>1600</workAmount>
+    <workSpeedStat>CookSpeed</workSpeedStat>
+    <workSkill>Cooking</workSkill>
+    <researchPrerequisite>Fix_Brewing</researchPrerequisite>
+    <ingredients>
+      <li>
+        <filter>
+          <thingDefs>
+            <li>Fix_Herb</li>
+          </thingDefs>
+        </filter>
+        <count>16</count>
+      </li>
+    </ingredients>
+    <fixedIngredientFilter>
+      <thingDefs>
+        <li>Fix_Herb</li>
+      </thingDefs>
+    </fixedIngredientFilter>
+    <products>
+      <Fix_Tonic>4</Fix_Tonic>
+    </products>
+    <recipeUsers>
+      <li>Campfire</li>
+    </recipeUsers>
+  </RecipeDef>
+
+</Defs>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Abstract parent defined in this mod: no defName needed. -->
+  <ThingDef Name="Fix_HerbBase" ParentName="ResourceBase" Abstract="True">
+    <stackLimit>75</stackLimit>
+    <thingCategories>
+      <li>PlantMatter</li>
+    </thingCategories>
+  </ThingDef>
+
+  <ThingDef ParentName="Fix_HerbBase">
+    <defName>Fix_Herb</defName>
+    <label>calming herb</label>
+    <description>A dried herb.</description>
+    <graphicData>
+      <texPath>Fixture/Herb</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <statBases>
+      <MarketValue>2</MarketValue>
+      <Mass>0.03</Mass>
+    </statBases>
+    <comps>
+      <li Class="CompProperties_Forbiddable" />
+    </comps>
+  </ThingDef>
+
+  <ThingDef ParentName="MakeableDrugBase">
+    <defName>Fix_Tonic</defName>
+    <label>calming tonic</label>
+    <description>A calming drink.</description>
+    <graphicData>
+      <texPath>Fixture/Tonic</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <stackLimit>25</stackLimit>
+    <statBases>
+      <WorkToMake>400</WorkToMake>
+      <MarketValue>9</MarketValue>
+    </statBases>
+    <costList>
+      <Fix_Herb>4</Fix_Herb>
+    </costList>
+    <recipeMaker Inherit="False">
+      <researchPrerequisite>Fix_Brewing</researchPrerequisite>
+      <recipeUsers>
+        <li>Campfire</li>
+      </recipeUsers>
+      <workSpeedStat>CookSpeed</workSpeedStat>
+      <workSkill>Cooking</workSkill>
+    </recipeMaker>
+    <ingestible>
+      <foodType>Fluid, Processed</foodType>
+      <drugCategory>Social</drugCategory>
+      <outcomeDoers>
+        <li Class="IngestionOutcomeDoer_GiveHediff">
+          <hediffDef>Fix_Relaxed</hediffDef>
+          <severity>1</severity>
+        </li>
+      </outcomeDoers>
+    </ingestible>
+  </ThingDef>
+
+</Defs>

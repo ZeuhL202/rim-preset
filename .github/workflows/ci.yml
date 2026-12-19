@@ -38,6 +38,23 @@ jobs:
       - name: Validate generated mod (strict)
         run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate "$RUNNER_TEMP/BetterBeds" --strict
 
+      - name: Defcheck generated mod
+        run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py defcheck "$RUNNER_TEMP/BetterBeds"
+
+      - name: Defcheck fixtures (good must pass, bad must report every expected problem)
+        run: |
+          R=.claude/skills/rimworld-mod-scaffold/scripts/rimmod.py
+          F=tests/fixtures/defcheck
+          python3 $R defcheck $F/good --versions 1.7 1.6
+          if python3 $R defcheck $F/bad --versions 1.7 > "$RUNNER_TEMP/bad.txt"; then
+            echo "bad fixture unexpectedly passed"; exit 1
+          fi
+          cat "$RUNNER_TEMP/bad.txt"
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            grep -qF -- "$line" "$RUNNER_TEMP/bad.txt" || { echo "missing expected problem: $line"; exit 1; }
+          done < $F/bad/expected.txt
+
   example-mods:
     runs-on: ubuntu-latest
     env:
@@ -57,6 +74,9 @@ jobs:
 
       - name: Validate HerbalTea (strict)
         run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate examples/HerbalTea --strict
+
+      - name: Defcheck HerbalTea
+        run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py defcheck examples/HerbalTea
 
       - name: Package mod (without Source)
         run: |

@@ -1,0 +1,8 @@
+ThingDef.stakLimit not found
+TechLevel value 'Medival' not found
+Class="CompProperties_DoesNotExist" type not found
+Def type <FooDef> not found
+HediffDef 'Fix_Relaxd' not found among this mod's defs
+ThingDef 'Fix_Hrb' not found among this mod's defs
+ThingDef 'Fix_Herbb' not found among this mod's defs
+<item> in list of ThingDef: expected <li>

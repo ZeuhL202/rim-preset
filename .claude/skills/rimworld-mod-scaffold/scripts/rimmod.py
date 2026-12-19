@@ -4,21 +4,30 @@
 Subcommands:
   new       Generate a new mod project skeleton.
   validate  Statically check a mod folder (XML, About.xml, Defs, Patches, textures ...).
+  defcheck  Check Defs XML element names / enum values / Class= / own-def references against
+            RimWorld's real C# types (reference assemblies from NuGet; needs the .NET 10 SDK).
 
 Examples:
   python3 rimmod.py new --name "Better Beds" --author Zeuhl --csharp --harmony --settings
   python3 rimmod.py new --spec spec.json
   python3 rimmod.py validate ./BetterBeds
+  python3 rimmod.py defcheck ./BetterBeds
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
+import urllib.request
 import uuid
+import zipfile
 import zlib
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -610,6 +619,8 @@ RimWorld Mod `{c.package_id}`（対応: {', '.join(c.versions)}）。
 ## 検証
 変更後は rimworld-mod-scaffold スキルの検証を実行する:
 `python3 <skill>/scripts/rimmod.py validate .`
+Defs を変更したら、XML の要素名・enum 値・Class・自作 Def への参照も実際の C# 型と照合する（.NET 10 SDK が必要。C# があれば先にビルド）:
+`python3 <skill>/scripts/rimmod.py defcheck .`
 """
 
 
@@ -972,6 +983,174 @@ def cmd_validate(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Def checker (Python wrapper around tools/defcheck, a .NET tool)
+# ---------------------------------------------------------------------------
+
+NUGET_FLAT = "https://api.nuget.org/v3-flatcontainer/krafs.rimworld.ref"
+SKILL_DIR = Path(__file__).resolve().parent.parent
+DEFCHECK_DIR = SKILL_DIR / "tools" / "defcheck"
+
+
+def rimmod_cache() -> Path:
+    if os.environ.get("RIMMOD_CACHE"):
+        return Path(os.environ["RIMMOD_CACHE"])
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "rimmod"
+
+
+def version_key(v: str) -> list:
+    return [int(p) if p.isdigit() else 0 for p in re.split(r"[.\-]", v)]
+
+
+def pick_ref_version(available: list, rw_version: str):
+    """Latest stable Krafs.Rimworld.Ref version for a RimWorld version like '1.7'."""
+    stable = [v for v in available if "-" not in v and v.startswith(rw_version + ".")]
+    return max(stable, key=version_key) if stable else None
+
+
+def fetch_ref_assemblies(rw_version: str, log) -> tuple:
+    """Download (once) and extract the reference assemblies. Returns (ref_version, ref_dir)."""
+    cache = rimmod_cache() / "refs"
+    ref_version = None
+    try:
+        with urllib.request.urlopen(f"{NUGET_FLAT}/index.json", timeout=60) as r:
+            ref_version = pick_ref_version(json.load(r)["versions"], rw_version)
+    except Exception as e:  # offline: fall back to the newest cached copy
+        cached = [p.name for p in cache.glob(f"{rw_version}.*") if p.is_dir()] if cache.is_dir() else []
+        ref_version = pick_ref_version(cached, rw_version)
+        if not ref_version:
+            raise RuntimeError(f"NuGet に接続できず、キャッシュもありません: {e}")
+    if not ref_version:
+        raise RuntimeError(f"Krafs.Rimworld.Ref に RimWorld {rw_version} 用の安定版がありません。")
+    dest = cache / ref_version
+    if not (dest / "ref").is_dir():
+        log(f"参照アセンブリを取得中: Krafs.Rimworld.Ref {ref_version} ...")
+        url = f"{NUGET_FLAT}/{ref_version}/krafs.rimworld.ref.{ref_version}.nupkg"
+        with urllib.request.urlopen(url, timeout=300) as r:
+            data = r.read()
+        tmp = cache / (ref_version + ".tmp")
+        shutil.rmtree(tmp, ignore_errors=True)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for name in z.namelist():
+                if name.startswith("ref/") and not name.endswith("/"):
+                    z.extract(name, tmp)
+        shutil.rmtree(dest, ignore_errors=True)
+        tmp.rename(dest)
+    tfms = [p for p in (dest / "ref").iterdir() if p.is_dir()]
+    if len(tfms) != 1:
+        raise RuntimeError(f"{dest / 'ref'} にターゲットフレームワークのフォルダが 1 つではありません。")
+    return ref_version, tfms[0]
+
+
+def load_folders_for(root: Path, version: str) -> list:
+    """Content folders RimWorld loads for this version (relative paths, '/' = root)."""
+    lf = root / "LoadFolders.xml"
+    if lf.exists():
+        try:
+            el = ET.parse(lf).getroot().find(f"v{version}")
+        except ET.ParseError:
+            el = None
+        if el is not None:
+            out = []
+            for li in el.findall("li"):
+                d = (li.text or "").strip().strip("/") or "/"
+                if d not in out:
+                    out.append(d)
+            return out
+    out = ["/"]
+    for d in ("Common", version):
+        if (root / d).is_dir():
+            out.append(d)
+    return out
+
+
+def ensure_defcheck_built(log) -> Path:
+    if not shutil.which("dotnet"):
+        raise RuntimeError("dotnet が見つかりません。.NET 10 SDK をインストールしてください。")
+    artifacts = rimmod_cache() / "defcheck-artifacts"
+    dll = artifacts / "bin" / "defcheck" / "release" / "defcheck.dll"
+    sources = [DEFCHECK_DIR / "Program.cs", DEFCHECK_DIR / "defcheck.csproj"]
+    if dll.exists() and all(s.stat().st_mtime <= dll.stat().st_mtime for s in sources):
+        return dll
+    log("defcheck をビルド中 ...")
+    env = dict(os.environ, DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1")
+    r = subprocess.run(["dotnet", "build", str(DEFCHECK_DIR / "defcheck.csproj"), "-c", "Release",
+                        "--artifacts-path", str(artifacts), "-v", "q", "-nologo"],
+                       capture_output=True, text=True, env=env)
+    if r.returncode != 0 or not dll.exists():
+        raise RuntimeError("defcheck のビルドに失敗しました:\n" + (r.stdout + r.stderr)[-3000:])
+    return dll
+
+
+def cmd_defcheck(args) -> int:
+    root = Path(args.path).resolve()
+    log = (lambda m: print(m, file=sys.stderr)) if args.json else print
+    if not root.is_dir():
+        print(f"ERROR: {root} はフォルダではありません。", file=sys.stderr)
+        return 2
+    versions = args.versions
+    if not versions:
+        try:
+            sv = ET.parse(root / "About" / "About.xml").getroot().find("supportedVersions")
+            versions = [(li.text or "").strip() for li in sv.findall("li")] if sv is not None else []
+        except (OSError, ET.ParseError):
+            versions = []
+    versions = [v for v in versions if VERSION_RE.match(v)]
+    if not versions:
+        print("ERROR: 対象バージョンが分かりません。--versions で指定してください。", file=sys.stderr)
+        return 2
+    try:
+        dll = ensure_defcheck_built(log)
+    except RuntimeError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+
+    results, ok = [], True
+    for v in sorted(set(versions), key=version_key, reverse=True):
+        try:
+            ref_version, ref_dir = fetch_ref_assemblies(v, log)
+        except Exception as e:
+            print(f"ERROR: RimWorld {v}: {e}", file=sys.stderr)
+            return 2
+        folders = load_folders_for(root, v)
+        asms = []
+        for f in folders:
+            adir = root if f == "/" else root / f
+            asms += sorted(p for p in (adir / "Assemblies").glob("*.dll") if p.name != "0Harmony.dll")
+        cmd = ["dotnet", str(dll), "--refs", str(ref_dir), "--mod", str(root), "--json"]
+        for f in folders:
+            cmd += ["--folder", f]
+        for a in asms:
+            cmd += ["--asm", str(a)]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode not in (0, 1):
+            print(f"ERROR: defcheck が失敗しました (RimWorld {v}):\n{r.stderr.strip()}", file=sys.stderr)
+            return 2
+        data = json.loads(r.stdout)
+        notes = []
+        if (root / "Source").is_dir() and not asms:
+            notes.append("Assemblies/ に DLL がありません。Mod 独自の C# 型は「not found」と報告されます。先に dotnet build してください。")
+        results.append({"version": v, "refVersion": ref_version, "folders": folders,
+                         "files": data.get("files", 0), "defs": data.get("defs", 0),
+                         "problems": data.get("problems", []), "notes": notes})
+        ok = ok and not data.get("problems")
+
+    if args.json:
+        print(json.dumps({"path": str(root), "ok": ok, "results": results}, ensure_ascii=False, indent=2))
+    else:
+        for res in results:
+            print(f"== RimWorld {res['version']} (Krafs.Rimworld.Ref {res['refVersion']}, "
+                  f"folders: {', '.join(res['folders'])}) — {res['defs']} def(s)")
+            for n in res["notes"]:
+                print(f"NOTE    {n}")
+            for p in res["problems"]:
+                print(f"ERROR   {p['file']}:{p['line']}  {p['message']}")
+        total = sum(len(r_["problems"]) for r_ in results)
+        print(f"\n{total} problem(s)  —  {'OK' if ok else 'NG'}")
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -1004,6 +1183,12 @@ def main(argv=None) -> int:
     v.add_argument("--strict", action="store_true", help="警告もエラー扱い")
     v.add_argument("--json", action="store_true", help="結果を JSON で出力")
     v.set_defaults(func=cmd_validate)
+
+    dc = sub.add_parser("defcheck", help="Defs XML を RimWorld の実際の C# 型と照合（.NET 10 SDK が必要）")
+    dc.add_argument("path", help="Mod のルートフォルダ")
+    dc.add_argument("--versions", nargs="+", help="照合する RimWorld バージョン（既定: About.xml の supportedVersions）")
+    dc.add_argument("--json", action="store_true", help="結果を JSON で出力")
+    dc.set_defaults(func=cmd_defcheck)
 
     args = ap.parse_args(argv)
     return args.func(args)
