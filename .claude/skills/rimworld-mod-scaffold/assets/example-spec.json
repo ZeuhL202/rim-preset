@@ -1,0 +1,16 @@
+{
+  "name": "Better Beds",
+  "author": "Zeuhl",
+  "description": "Adjusts bed comfort and rest effectiveness.",
+  "url": "https://github.com/your-name/BetterBeds",
+  "packageId": "Zeuhl.BetterBeds",
+  "codeName": "BetterBeds",
+  "prefix": "BetterBeds",
+  "versions": ["1.6", "1.7"],
+  "languages": ["English", "Japanese"],
+  "csharp": true,
+  "harmony": true,
+  "settings": true,
+  "examples": true,
+  "output": "./BetterBeds"
+}
