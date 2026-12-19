@@ -37,3 +37,37 @@ jobs:
 
       - name: Validate generated mod (strict)
         run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate "$RUNNER_TEMP/BetterBeds" --strict
+
+  example-mods:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build HerbalTea for RimWorld 1.7 and 1.6
+        run: |
+          dotnet build examples/HerbalTea/Source/HerbalTea.sln -c Release
+          dotnet build examples/HerbalTea/Source/HerbalTea.sln -c Release -p:RimWorldVersion=1.6
+
+      - name: Validate HerbalTea (strict)
+        run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate examples/HerbalTea --strict
+
+      - name: Package mod (without Source)
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
+          cp -r examples/HerbalTea "$RUNNER_TEMP/dist/HerbalTea"
+          cd "$RUNNER_TEMP/dist/HerbalTea"
+          rm -rf Source CLAUDE.md .gitignore
+          find . -name .gitkeep -delete
+          find . -type d -empty -delete
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HerbalTea
+          path: ${{ runner.temp }}/dist

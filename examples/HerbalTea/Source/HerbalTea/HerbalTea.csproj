@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- ビルド対象の RimWorld バージョン。旧版向け: dotnet build -p:RimWorldVersion=1.6 -->
+    <RimWorldVersion Condition="'$(RimWorldVersion)' == ''">1.7</RimWorldVersion>
+
+    <!--
+      RimWorld 1.7 以降は .NET 10 上で動作する（net10.0）。
+      1.1 - 1.6 は Unity/Mono（net472）、1.0 は net35。
+    -->
+    <TargetFramework Condition="'$(RimWorldVersion)' == '1.0'">net35</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == '' And $([System.Version]::Parse('$(RimWorldVersion)').CompareTo($([System.Version]::Parse('1.7')))) &lt; 0">net472</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>HerbalTea</RootNamespace>
+    <AssemblyName>HerbalTea</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <!-- DLL は Mod 直下の <バージョン>/Assemblies に出力する -->
+    <OutputPath>..\..\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- RimWorld の参照アセンブリ（ゲーム本体のインストール不要）。https://github.com/krafs/RimRef -->
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="$(RimWorldVersion).*" />
+  </ItemGroup>
+
+</Project>

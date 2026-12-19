@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Herbal Tea</name>
+  <author>ZeuhL</author>
+  <packageId>ZeuhL.HerbalTea</packageId>
+  <url>https://github.com/ZeuhL202/rim-preset</url>
+  <supportedVersions>
+    <li>1.6</li>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Adds herbal tea: a simple drink brewed at a campfire or stove. Drinking it relaxes colonists, giving a small mood boost and slowing rest fall for half a day. Mood bonus and rest effect can be adjusted in the mod settings.</description>
+</ModMetaData>

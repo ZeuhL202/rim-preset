@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <ResearchProjectDef>
+    <defName>HerbalTea_TeaBrewing</defName>
+    <label>tea brewing</label>
+    <description>Learn to brew a calming herbal tea from berries and wild herbs at a campfire or stove.</description>
+    <baseCost>300</baseCost>
+    <techLevel>Neolithic</techLevel>
+    <researchViewX>0.00</researchViewX>
+    <researchViewY>6.60</researchViewY>
+  </ResearchProjectDef>
+
+</Defs>

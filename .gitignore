@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Build output of example mods (CI builds and uploads them as artifacts)
+examples/*/*/Assemblies/*.dll
+examples/*/Source/**/obj/
+examples/*/Source/**/bin/

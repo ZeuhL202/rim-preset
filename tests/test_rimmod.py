@@ -128,6 +128,13 @@ class ValidatorTests(unittest.TestCase):
             '<Patch><Operation Class="PatchOperationAdd"><value/></Operation></Patch>', encoding="utf-8")
         self.assertTrue(any("xpath" in e for e in self.errors()))
 
+    def test_thoughtdef_with_stage_labels_needs_no_label(self):
+        (self.mod / "Common/Defs/Thoughts.xml").write_text(
+            '<Defs><ThoughtDef><defName>TestMod_T</defName><stages><li><label>x</label>'
+            '<baseMoodEffect>1</baseMoodEffect></li></stages></ThoughtDef></Defs>', encoding="utf-8")
+        _, stdout, _ = run("validate", self.mod, "--json")
+        self.assertFalse(any("TestMod_T" in w for w in json.loads(stdout)["warnings"]))
+
     def test_missing_texture_is_warning(self):
         (self.mod / "Common/Textures/TestMod/Things/ExampleResource.png").unlink()
         _, stdout, _ = run("validate", self.mod, "--json")

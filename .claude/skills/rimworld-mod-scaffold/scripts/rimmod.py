@@ -879,7 +879,9 @@ def cmd_validate(args) -> int:
                         if key in def_names and def_names[key][1] == d:
                             rep.err(f"{rel}: {de.tag} '{dn}' が重複しています（{def_names[key][2]} にも定義）。")
                         def_names.setdefault(key, (None, d, rel))
-                        if not abstract and de.tag.endswith("Def") and de.find("label") is None and de.tag in (
+                        # ThoughtDef は stages の各 li に label を持つのが普通なので、それがあれば良しとする
+                        stage_labels = de.tag == "ThoughtDef" and de.find("stages/li/label") is not None
+                        if not abstract and not stage_labels and de.find("label") is None and de.tag in (
                                 "ThingDef", "RecipeDef", "ResearchProjectDef", "HediffDef", "ThoughtDef", "JobDef"):
                             rep.warn(f"{rel}: {de.tag} '{dn}' に label がありません。")
                         for gd in de.iter("graphicData"):
