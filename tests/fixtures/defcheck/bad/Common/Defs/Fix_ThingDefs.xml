@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <ThingDef ParentName="ResourceBase">
+    <defName>Fix_Herb</defName>
+    <label>calming herb</label>
+    <description>A dried herb.</description>
+    <!-- misspelled field (stackLimit) -->
+    <stakLimit>75</stakLimit>
+    <!-- bad enum value (Medieval) -->
+    <techLevel>Medival</techLevel>
+    <comps>
+      <!-- unknown Class -->
+      <li Class="CompProperties_DoesNotExist" />
+    </comps>
+  </ThingDef>
+
+  <ThingDef ParentName="MakeableDrugBase">
+    <defName>Fix_Tonic</defName>
+    <label>calming tonic</label>
+    <description>A calming drink.</description>
+    <costList>
+      <!-- misspelled own ThingDef in a custom-loaded list (Fix_Herb) -->
+      <Fix_Hrb>4</Fix_Hrb>
+    </costList>
+    <recipeMaker Inherit="False">
+      <researchPrerequisite>Fix_Brewing</researchPrerequisite>
+      <recipeUsers>
+        <!-- list items must be <li> -->
+        <item>Campfire</item>
+      </recipeUsers>
+    </recipeMaker>
+    <ingestible>
+      <outcomeDoers>
+        <li Class="IngestionOutcomeDoer_GiveHediff">
+          <!-- misspelled own HediffDef (Fix_Relaxed) -->
+          <hediffDef>Fix_Relaxd</hediffDef>
+          <severity>1</severity>
+        </li>
+      </outcomeDoers>
+    </ingestible>
+  </ThingDef>
+
+  <!-- unknown def type -->
+  <FooDef>
+    <defName>Fix_Foo</defName>
+  </FooDef>
+
+</Defs>

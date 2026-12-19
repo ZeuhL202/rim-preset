@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>defcheck fixture (bad)</name>
+  <author>rim-preset tests</author>
+  <packageId>rimpreset.defcheckfixture.bad</packageId>
+  <supportedVersions>
+    <li>1.6</li>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Test fixture for defcheck. Not a playable mod.</description>
+</ModMetaData>

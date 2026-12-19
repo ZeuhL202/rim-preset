@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- HerbalTea_Relaxed がある間だけ有効なムード。値は Mod 設定で上書きされる（HerbalTeaSettings.moodBonus） -->
+  <ThoughtDef>
+    <defName>HerbalTea_RelaxedMood</defName>
+    <workerClass>ThoughtWorker_Hediff</workerClass>
+    <hediff>HerbalTea_Relaxed</hediff>
+    <validWhileDespawned>true</validWhileDespawned>
+    <stages>
+      <li>
+        <label>relaxed by herbal tea</label>
+        <description>That warm cup of tea really calmed me down.</description>
+        <baseMoodEffect>4</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+
+</Defs>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+
+  <HerbalTea_Settings_MoodBonus>Mood bonus while relaxed: +{0}</HerbalTea_Settings_MoodBonus>
+  <HerbalTea_Settings_RestFall>Tiredness speed while relaxed: {0}</HerbalTea_Settings_RestFall>
+  <HerbalTea_Settings_Note>Changes apply immediately, including to colonists who are already relaxed.</HerbalTea_Settings_Note>
+  <HerbalTea_Settings_Reset>Reset to defaults</HerbalTea_Settings_Reset>
+
+</LanguageData>

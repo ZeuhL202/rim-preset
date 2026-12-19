@@ -1,0 +1,16 @@
+# Build output
+Source/**/bin/
+Source/**/obj/
+*.pdb
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+
+# Harmony is provided by the Harmony mod - never ship it
+0Harmony.dll
+
+# OS
+.DS_Store
+Thumbs.db

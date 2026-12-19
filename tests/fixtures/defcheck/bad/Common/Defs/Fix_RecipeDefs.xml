@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <RecipeDef>
+    <defName>Fix_MakeTonicSingle</defName>
+    <label>make tonic</label>
+    <jobString>Making tonic.</jobString>
+    <researchPrerequisite>Fix_Brewing</researchPrerequisite>
+    <ingredients>
+      <li>
+        <filter>
+          <thingDefs>
+            <!-- misspelled own ThingDef in a List<ThingDef> (Fix_Herb) -->
+            <li>Fix_Herbb</li>
+          </thingDefs>
+        </filter>
+        <count>16</count>
+      </li>
+    </ingredients>
+    <products>
+      <Fix_Tonic>4</Fix_Tonic>
+    </products>
+  </RecipeDef>
+
+</Defs>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- 飲用後の「リラックス」状態。重症度 1 から 1日あたり -2 で減り、約半日で消える。 -->
+  <HediffDef>
+    <defName>HerbalTea_Relaxed</defName>
+    <label>tea-relaxed</label>
+    <description>Calmed by a cup of herbal tea. Tiredness builds up more slowly.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <defaultLabelColor>(0.55, 0.85, 0.55)</defaultLabelColor>
+    <isBad>false</isBad>
+    <initialSeverity>1</initialSeverity>
+    <maxSeverity>1</maxSeverity>
+    <comps>
+      <li Class="HediffCompProperties_SeverityPerDay">
+        <severityPerDay>-2</severityPerDay>
+        <showHoursToRecover>true</showHoursToRecover>
+      </li>
+    </comps>
+    <stages>
+      <li>
+        <!-- 値は Mod 設定で上書きされる（HerbalTeaSettings.restFallFactor） -->
+        <restFallFactor>0.85</restFallFactor>
+      </li>
+    </stages>
+  </HediffDef>
+
+</Defs>

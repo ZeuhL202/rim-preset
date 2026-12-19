@@ -11,6 +11,8 @@ RimWorld Mod の新規プロジェクトを、決定的なジェネレーター�
 - ジェネレーター: `scripts/rimmod.py`（このファイルと同じフォルダ基準のパス）
 - モッディング知識: `references/modding-reference.md`（Def/パッチ/C#/Harmony/翻訳の正しい書き方）。**中身を書き足す前に必ず該当節を読む。**
 - 仕様ファイルの例: `assets/example-spec.json`
+- Def チェッカー: `tools/defcheck/`（.NET ツール。`rimmod.py defcheck` から自動でビルド・実行される）
+- 完成例: リポジトリの `examples/HerbalTea/`（このスキルで生成して作り込んだ Mod）
 
 ## 手順
 
@@ -66,10 +68,23 @@ C# を含む場合、`dotnet` があればビルドも確認する（RimWorld 1.
 dotnet build ./BetterBeds/Source/BetterBeds.sln -c Release
 dotnet build ./BetterBeds/Source/BetterBeds.sln -c Release -p:RimWorldVersion=1.6   # 旧バージョンも対応する場合
 ```
-`dotnet` が無い環境ではビルド未確認であることを報告する。
+
+続けて、Defs の中身を **RimWorld の実際の C# 型と照合**する（`dotnet` が必要。C# がある場合は上のビルドの後に実行）:
+```bash
+python3 <skill>/scripts/rimmod.py defcheck ./BetterBeds        # --versions 1.7 で絞り込み, --json で機械可読
+```
+About.xml の対応バージョンごとに、NuGet から参照アセンブリ（Krafs.Rimworld.Ref）を取得し（`~/.cache/rimmod` にキャッシュ）、そのバージョンで読み込まれるフォルダの Defs を検査する:
+- XML 要素名が実在するフィールドか（例: `restFalFactor` → エラー）
+- enum の値（`foodType`, `drugCategory`, `techLevel` など）
+- `Class="..."` の型が存在し、代入可能か（Mod 自身の DLL の型も解決する）
+- Mod 自身の Def への参照の打ち間違い（例: `HerbalTea_Relaxd`）
+- リストの子が `<li>` か
+
+**問題 0 になるまで直す。** ただし、バニラの defName（`Steel`, `Campfire` など）や `ParentName` の実在はゲームの XML が無いため検査できない。不確かなものはユーザーにゲームでの確認を依頼する。
+`dotnet` が無い環境では、Def の照合が未実施であることを報告する。
 
 ### 5. 報告する
-生成先、packageId、対応バージョン、追加した Def/クラス、検証・ビルド結果、ユーザーがやること（テクスチャ差し替え、Preview.png 差し替え、`Mods/` へのコピーとゲーム内テスト）を日本語で簡潔に伝える。
+生成先、packageId、対応バージョン、追加した Def/クラス、検証・ビルド・Def 照合の結果、ユーザーがやること（テクスチャ差し替え、Preview.png 差し替え、`Mods/` へのコピーとゲーム内テスト）を日本語で簡潔に伝える。
 
 ## 既存 Mod の検証だけを頼まれたとき
-`validate` を実行し、エラー/警告を日本語で説明して修正案を出す（修正はユーザーの了承後）。
+`validate`（と、`dotnet` があれば `defcheck`）を実行し、エラー/警告を日本語で説明して修正案を出す（修正はユーザーの了承後）。

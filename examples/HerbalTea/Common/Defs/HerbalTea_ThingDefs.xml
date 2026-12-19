@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- ハーブティー: 社交ドラッグ扱いの飲み物（ビールと同じ枠）。中毒性なし。 -->
+  <ThingDef ParentName="MakeableDrugBase">
+    <defName>HerbalTea_Tea</defName>
+    <label>herbal tea</label>
+    <description>A warm drink brewed from berries and wild herbs. It calms the mind for about half a day, giving a small mood boost and slowing the onset of tiredness. Not addictive.</description>
+    <graphicData>
+      <texPath>HerbalTea/Things/HerbalTea</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <rotatable>false</rotatable>
+    <stackLimit>25</stackLimit>
+    <statBases>
+      <WorkToMake>400</WorkToMake>
+      <MarketValue>9</MarketValue>
+      <Mass>0.2</Mass>
+      <DeteriorationRate>1</DeteriorationRate>
+      <Flammability>0.5</Flammability>
+      <Nutrition>0.05</Nutrition>
+    </statBases>
+    <costList>
+      <RawBerries>4</RawBerries>
+    </costList>
+    <!-- 親(MakeableDrugBase)の作業台設定を引き継がず、調理場で作る -->
+    <recipeMaker Inherit="False">
+      <researchPrerequisite>HerbalTea_TeaBrewing</researchPrerequisite>
+      <recipeUsers>
+        <li>Campfire</li>
+        <li>FueledStove</li>
+        <li>ElectricStove</li>
+      </recipeUsers>
+      <workSpeedStat>CookSpeed</workSpeedStat>
+      <workSkill>Cooking</workSkill>
+      <effectWorking>Cook</effectWorking>
+      <soundWorking>Recipe_CookMeal</soundWorking>
+      <bulkRecipeCount>4</bulkRecipeCount>
+    </recipeMaker>
+    <ingestible>
+      <foodType>Fluid, Processed</foodType>
+      <joyKind>Gluttonous</joyKind>
+      <joy>0.12</joy>
+      <drugCategory>Social</drugCategory>
+      <ingestSound>Ingest_Beer</ingestSound>
+      <ingestCommandString>Drink {0}</ingestCommandString>
+      <ingestReportString>Drinking {0}.</ingestReportString>
+      <chairSearchRadius>25</chairSearchRadius>
+      <outcomeDoers>
+        <li Class="IngestionOutcomeDoer_GiveHediff">
+          <hediffDef>HerbalTea_Relaxed</hediffDef>
+          <severity>1</severity>
+        </li>
+      </outcomeDoers>
+    </ingestible>
+    <comps>
+      <li Class="CompProperties_Drug">
+        <listOrder>1010</listOrder>
+      </li>
+    </comps>
+  </ThingDef>
+
+</Defs>

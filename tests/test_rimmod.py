@@ -87,6 +87,26 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(code, 2)
 
 
+class DefcheckHelperTests(unittest.TestCase):
+    def test_pick_ref_version_prefers_latest_stable(self):
+        avail = ["1.6.4633", "1.6.4871", "1.7.5028", "1.7.5041-unstable", "1.7.5041", "1.7.999-unstable", "1.70.1"]
+        self.assertEqual(rimmod.pick_ref_version(avail, "1.7"), "1.7.5041")
+        self.assertEqual(rimmod.pick_ref_version(avail, "1.6"), "1.6.4871")
+        self.assertIsNone(rimmod.pick_ref_version(avail, "1.5"))
+
+    def test_load_folders_from_loadfolders_xml(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            code, _, err = run("new", "--name", "X Mod", "--author", "Me", "--versions", "1.6", "1.7", "-o", tmp / "m")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(rimmod.load_folders_for(tmp / "m", "1.6"), ["/", "Common", "1.6"])
+            (tmp / "m/LoadFolders.xml").unlink()
+            self.assertEqual(rimmod.load_folders_for(tmp / "m", "1.7"), ["/", "Common", "1.7"])
+            self.assertEqual(rimmod.load_folders_for(tmp / "m", "1.5"), ["/", "Common"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class ValidatorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -127,6 +147,13 @@ class ValidatorTests(unittest.TestCase):
         (self.mod / "Common/Patches/Bad.xml").write_text(
             '<Patch><Operation Class="PatchOperationAdd"><value/></Operation></Patch>', encoding="utf-8")
         self.assertTrue(any("xpath" in e for e in self.errors()))
+
+    def test_thoughtdef_with_stage_labels_needs_no_label(self):
+        (self.mod / "Common/Defs/Thoughts.xml").write_text(
+            '<Defs><ThoughtDef><defName>TestMod_T</defName><stages><li><label>x</label>'
+            '<baseMoodEffect>1</baseMoodEffect></li></stages></ThoughtDef></Defs>', encoding="utf-8")
+        _, stdout, _ = run("validate", self.mod, "--json")
+        self.assertFalse(any("TestMod_T" in w for w in json.loads(stdout)["warnings"]))
 
     def test_missing_texture_is_warning(self):
         (self.mod / "Common/Textures/TestMod/Things/ExampleResource.png").unlink()

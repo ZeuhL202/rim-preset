@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+
+  <HerbalTea_Tea.label>ハーブティー</HerbalTea_Tea.label>
+  <HerbalTea_Tea.description>ベリーと野草を煮出した温かい飲み物。半日ほど心を落ち着かせ、気分が少し上がり、疲れにくくなる。中毒性はない。</HerbalTea_Tea.description>
+  <HerbalTea_Tea.ingestible.ingestCommandString>{0}を飲む</HerbalTea_Tea.ingestible.ingestCommandString>
+  <HerbalTea_Tea.ingestible.ingestReportString>{0}を飲んでいる。</HerbalTea_Tea.ingestible.ingestReportString>
+
+</LanguageData>

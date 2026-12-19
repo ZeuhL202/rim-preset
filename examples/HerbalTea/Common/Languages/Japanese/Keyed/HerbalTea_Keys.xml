@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+
+  <HerbalTea_Settings_MoodBonus>リラックス中の気分ボーナス: +{0}</HerbalTea_Settings_MoodBonus>
+  <HerbalTea_Settings_RestFall>リラックス中の疲れやすさ: {0}</HerbalTea_Settings_RestFall>
+  <HerbalTea_Settings_Note>変更はすぐに反映されます（すでにリラックス中の入植者にも適用）。</HerbalTea_Settings_Note>
+  <HerbalTea_Settings_Reset>初期値に戻す</HerbalTea_Settings_Reset>
+
+</LanguageData>
