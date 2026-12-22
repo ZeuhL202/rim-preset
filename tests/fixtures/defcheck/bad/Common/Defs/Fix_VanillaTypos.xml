@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Reported only when vanilla defs are given (.rimworld from gameref). -->
+  <ThingDef ParentName="ResourseBase">
+    <defName>Fix_VanillaTypos</defName>
+    <label>vanilla typos</label>
+    <statBases>
+      <MarketValu>1</MarketValu>
+    </statBases>
+    <thingCategories>
+      <li>PlantMater</li>
+    </thingCategories>
+  </ThingDef>
+</Defs>

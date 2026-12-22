@@ -1124,15 +1124,20 @@ def cmd_defcheck(args) -> int:
             cmd += ["--folder", f]
         for a in asms:
             cmd += ["--asm", str(a)]
+        vanilla = Path(args.gameref or root / ".rimworld").resolve() / v / "Data"
+        if vanilla.is_dir():
+            cmd += ["--vanilla", str(vanilla)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode not in (0, 1):
             print(f"ERROR: defcheck が失敗しました (RimWorld {v}):\n{r.stderr.strip()}", file=sys.stderr)
             return 2
         data = json.loads(r.stdout)
-        notes = []
+        notes = [] if vanilla.is_dir() else [
+            "バニラ Defs なし: ParentName とバニラの defName は未照合（ゲームがあれば先に gameref を実行）。"]
         if (root / "Source").is_dir() and not asms:
             notes.append("Assemblies/ に DLL がありません。Mod 独自の C# 型は「not found」と報告されます。先に dotnet build してください。")
         results.append({"version": v, "refVersion": ref_version, "folders": folders,
+                        "vanilla": str(vanilla) if vanilla.is_dir() else None,
                          "files": data.get("files", 0), "defs": data.get("defs", 0),
                          "problems": data.get("problems", []), "notes": notes})
         ok = ok and not data.get("problems")
@@ -1295,6 +1300,7 @@ def main(argv=None) -> int:
     dc = sub.add_parser("defcheck", help="Defs XML を RimWorld の実際の C# 型と照合（.NET 10 SDK が必要）")
     dc.add_argument("path", help="Mod のルートフォルダ")
     dc.add_argument("--versions", nargs="+", help="照合する RimWorld バージョン（既定: About.xml の supportedVersions）")
+    dc.add_argument("--gameref", help="gameref の出力先（既定: <Mod>/.rimworld）。<version>/Data があればバニラ Defs とも照合")
     dc.add_argument("--json", action="store_true", help="結果を JSON で出力")
     dc.set_defaults(func=cmd_defcheck)
 

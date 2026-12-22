@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal stand-in for `rimmod.py gameref` output (.rimworld/<version>/Data). Not game data:
+     only the Name/defName entries the good/bad fixtures reference. -->
+<Defs>
+  <ThingDef Name="ResourceBase" Abstract="True" />
+  <ThingDef Name="MakeableDrugBase" Abstract="True" />
+  <ThingDef><defName>Campfire</defName></ThingDef>
+  <ThingCategoryDef><defName>PlantMatter</defName></ThingCategoryDef>
+  <StatDef><defName>MarketValue</defName></StatDef>
+  <StatDef><defName>Mass</defName></StatDef>
+  <StatDef><defName>WorkToMake</defName></StatDef>
+  <StatDef><defName>CookSpeed</defName></StatDef>
+  <SkillDef><defName>Cooking</defName></SkillDef>
+</Defs>

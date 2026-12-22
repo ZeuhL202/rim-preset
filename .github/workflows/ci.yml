@@ -50,8 +50,8 @@ jobs:
         run: |
           R=.claude/skills/rimworld-mod-scaffold/scripts/rimmod.py
           F=tests/fixtures/defcheck
-          python3 $R defcheck $F/good --versions 1.7 1.6
-          if python3 $R defcheck $F/bad --versions 1.7 > "$RUNNER_TEMP/bad.txt"; then
+          python3 $R defcheck $F/good --versions 1.7 1.6 --gameref $F/vanilla
+          if python3 $R defcheck $F/bad --versions 1.7 --gameref $F/vanilla > "$RUNNER_TEMP/bad.txt"; then
             echo "bad fixture unexpectedly passed"; exit 1
           fi
           cat "$RUNNER_TEMP/bad.txt"

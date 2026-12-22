@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Must pass with vanilla defs: MayRequire'd and runtime-generated (Make_) references are not reported. -->
+  <ThingDef ParentName="ResourceBase">
+    <defName>Fix_VanillaRefs</defName>
+    <label>vanilla refs</label>
+    <statBases>
+      <MarketValue>1</MarketValue>
+    </statBases>
+    <thingCategories>
+      <li>PlantMatter</li>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">SomeDlcOnlyCategory</li>
+    </thingCategories>
+    <recipes>
+      <li>Make_Fix_VanillaRefs</li>
+    </recipes>
+  </ThingDef>
+</Defs>

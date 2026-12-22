@@ -90,7 +90,9 @@ About.xml の対応バージョンごとに、そのバージョンで読み込�
 - Mod 自身の Def への参照の打ち間違い（`HerbalTea_Relaxd` など）
 - リストの子が `<li>` でない
 
-.NET 10 SDK が必要です。バニラの defName や `ParentName` の実在は、ゲームの XML が無いため検査できません。
+`gameref` でゲームから `.rimworld/<version>/Data` を用意してあれば、`ParentName` とバニラ/DLC の defName への参照（`<MarketValu>` のような StatDef 名の打ち間違いなど）も照合します（別の場所なら `--gameref` で指定）。
+
+.NET 10 SDK が必要です。ゲームが無い環境ではバニラ Defs との照合は行われません。
 
 ## 生成されるもの
 
