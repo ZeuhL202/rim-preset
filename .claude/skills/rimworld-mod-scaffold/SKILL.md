@@ -49,13 +49,23 @@ python3 <skill>/scripts/rimmod.py new \
 サンプルが不要なら `--no-examples`。
 
 ### 3. 要望に合わせて作り込む
+**まずゲームの参照環境を用意する**（Mod のルートで一度だけ。既に `.rimworld/` があれば不要）:
+```bash
+python3 <skill>/scripts/rimmod.py gameref                         # RimWorld を自動検出（環境変数 RIMWORLD_DIR / Steam 既定パス）
+python3 <skill>/scripts/rimmod.py gameref --game-dir "D:/Games/RimWorld"
+```
+`.rimworld/<version>/` に次ができる（中身は自動で git 管理外。**ゲームのファイルなのでコミット・再配布しない**）:
+- `Data/<Core|DLC名>/Defs/` … バニラの Defs（ゲームがある場合のみ）。`ParentName`・defName・フィールドの実例はここを grep して確かめる。
+- `src/` … `Assembly-CSharp.dll` を逆コンパイルした C#（1 型 1 ファイル、名前空間ごとのフォルダ）。API やシグネチャはここを grep して確かめる。
+- `SOURCE.txt` … 出どころ。ゲームが無い環境では NuGet の参照アセンブリから作るため、`src/` は**シグネチャのみ（メソッド本体なし）**で、バニラ Defs は無い。
+
 `references/modding-reference.md` を読み、生成物の**規約を守って**追加・置換する:
 - defName・翻訳キー・テクスチャのサブフォルダには必ず `<prefix>_` / `<prefix>/` を付ける。
 - 全バージョン共通は `Common/`、特定バージョン専用は `<version>/`。
 - 既存 Def の変更は上書きせず `Common/Patches/` の PatchOperation で。
 - プレイヤーに見える文字列: Def の label/description は英語で書き、日本語は `Languages/Japanese/DefInjected/<DefType>/` に。C# の文字列は `Keyed` + `.Translate()`。
 - 新しいテクスチャが必要なら、仮画像を置くかユーザーに用意を依頼する（パスを明示）。サンプル用 `ExampleResource` が不要になったら Def・テクスチャ・DefOf・翻訳をまとめて削除する。
-- 親 Def（`ParentName`）はバニラに実在するものだけを使う。不確かな場合はリファレンスの一覧から選び、ユーザーにゲームの `Data/Core/Defs` で確認できると伝える。
+- 親 Def（`ParentName`）やバニラの defName は、`.rimworld/<version>/Data/*/Defs` を grep して実在を確かめてから使う。バニラ Defs が無い環境では、リファレンスの一覧から選び、ユーザーにゲームでの確認を依頼する。
 
 ### 4. 検証する（必須）
 ```bash

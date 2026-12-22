@@ -107,6 +107,20 @@ class DefcheckHelperTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class GameRefHelperTests(unittest.TestCase):
+    def test_find_game_dir_and_version(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            self.assertIsNone(rimmod.find_game_dir(str(tmp)))
+            mac = tmp / "RimWorldMac.app"
+            (mac / "Data/Core/Defs").mkdir(parents=True)
+            (tmp / "Version.txt").write_text("1.7.5041 rev1\n", encoding="utf-8")
+            self.assertEqual(rimmod.find_game_dir(str(tmp)), mac)
+            self.assertEqual(rimmod.game_version(mac), "1.7")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class ValidatorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

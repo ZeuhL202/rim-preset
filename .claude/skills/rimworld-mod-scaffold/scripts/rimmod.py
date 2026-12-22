@@ -12,6 +12,7 @@ Examples:
   python3 rimmod.py new --spec spec.json
   python3 rimmod.py validate ./BetterBeds
   python3 rimmod.py defcheck ./BetterBeds
+  python3 rimmod.py gameref                      # .rimworld/ に参照用のバニラ Defs と C# ソースを用意
 """
 
 from __future__ import annotations
@@ -615,6 +616,7 @@ RimWorld Mod `{c.package_id}`（対応: {', '.join(c.versions)}）。
 - テクスチャは `Common/Textures/{c.prefix}/...`。`texPath` は Textures/ からの相対パスで拡張子なし。
 - プレイヤーに見える文字列は `Languages/<言語>/Keyed`（C# 用）か `DefInjected`（Def の label/description 用）に置く。
 - 既存 Def の変更は Def を上書きせず `Patches/` の PatchOperation で行う。
+- バニラの Defs や RimWorld の C# を確かめるときは `.rimworld/<version>/Data/*/Defs` と `.rimworld/<version>/src` を grep する。無ければ `python3 <skill>/scripts/rimmod.py gameref` で用意する（git 管理外、コミット禁止）。
 {cs}
 ## 検証
 変更後は rimworld-mod-scaffold スキルの検証を実行する:
@@ -1151,6 +1153,112 @@ def cmd_defcheck(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Game reference (vanilla Defs + decompiled Assembly-CSharp for the agent to grep)
+# ---------------------------------------------------------------------------
+
+# shortcut: default Steam paths only; other Steam libraries / GOG need --game-dir or RIMWORLD_DIR.
+STEAM_GAME_DIRS = [
+    r"C:\Program Files (x86)\Steam\steamapps\common\RimWorld",
+    r"C:\Program Files\Steam\steamapps\common\RimWorld",
+    "~/.steam/steam/steamapps/common/RimWorld",
+    "~/.local/share/Steam/steamapps/common/RimWorld",
+    "~/Library/Application Support/Steam/steamapps/common/RimWorld",
+]
+
+
+def find_game_dir(explicit):
+    """RimWorld install folder (the one holding Data/Core/Defs), or None."""
+    cands = [explicit] if explicit else [os.environ.get("RIMWORLD_DIR")] + STEAM_GAME_DIRS
+    for c in cands:
+        if not c:
+            continue
+        base = Path(c).expanduser()
+        for d in (base, base / "RimWorldMac.app"):
+            if (d / "Data" / "Core" / "Defs").is_dir():
+                return d
+    return None
+
+
+def game_version(game: Path) -> str:
+    for f in (game / "Version.txt", game.parent / "Version.txt"):
+        if f.exists():
+            m = re.match(r"\s*(\d+\.\d+)", f.read_text(encoding="utf-8", errors="replace"))
+            if m:
+                return m.group(1)
+    return "unknown"
+
+
+def decompile(dll: Path, out: Path, log) -> None:
+    """Decompile one assembly to a folder of .cs files (one per type) with ilspycmd."""
+    if not shutil.which("dotnet"):
+        raise RuntimeError("dotnet が見つかりません。.NET SDK をインストールしてください。")
+    tools = rimmod_cache() / "tools"
+    exe = tools / ("ilspycmd.exe" if os.name == "nt" else "ilspycmd")
+    env = dict(os.environ, DOTNET_NOLOGO="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_ROLL_FORWARD="Major")
+    if not exe.exists():
+        log("ilspycmd をインストール中 ...")
+        r = subprocess.run(["dotnet", "tool", "install", "ilspycmd", "--tool-path", str(tools)],
+                           capture_output=True, text=True, env=env)
+        if r.returncode != 0:
+            raise RuntimeError("ilspycmd のインストールに失敗しました:\n" + (r.stdout + r.stderr)[-2000:])
+    log(f"{dll.name} を逆コンパイル中 ...")
+    shutil.rmtree(out, ignore_errors=True)
+    r = subprocess.run([str(exe), "-p", "-o", str(out), "-r", str(dll.parent), str(dll)],
+                       capture_output=True, text=True, env=env)
+    if r.returncode != 0 or not any(out.rglob("*.cs")):
+        raise RuntimeError("逆コンパイルに失敗しました:\n" + (r.stdout + r.stderr)[-2000:])
+
+
+def cmd_gameref(args) -> int:
+    log = print
+    out = Path(args.out).resolve()
+    game = find_game_dir(args.game_dir)
+    if args.game_dir and not game:
+        print(f"ERROR: {args.game_dir} に RimWorld（Data/Core/Defs）が見つかりません。", file=sys.stderr)
+        return 2
+    out.mkdir(parents=True, exist_ok=True)
+    # Game files must never be committed or redistributed: ignore the whole folder.
+    (out / ".gitignore").write_text("*\n", encoding="utf-8")
+    try:
+        if game:
+            ver = game_version(game)
+            dest = out / ver
+            dlls = sorted(game.rglob("Assembly-CSharp.dll"))
+            if not dlls:
+                raise RuntimeError(f"{game} に Assembly-CSharp.dll が見つかりません。")
+            shutil.rmtree(dest / "Data", ignore_errors=True)
+            for pack in sorted(p for p in (game / "Data").iterdir() if p.is_dir()):
+                for sub in ("Defs", "Patches"):
+                    if (pack / sub).is_dir():
+                        shutil.copytree(pack / sub, dest / "Data" / pack.name / sub)
+            log(f"バニラ Defs をコピーしました: {dest / 'Data'}")
+            decompile(dlls[0], dest / "src", log)
+            (dest / "SOURCE.txt").write_text(
+                f"game install {game} (RimWorld {ver}); src = full decompiled source of {dlls[0].name}\n",
+                encoding="utf-8")
+            targets = [dest]
+        else:
+            log("RimWorld のインストール先が見つからないため、NuGet の参照アセンブリ（シグネチャのみ）を使います。"
+                "バニラ Defs も使うには --game-dir を指定してください。")
+            targets = []
+            for v in args.versions or [LATEST_RIMWORLD_VERSION]:
+                ref_version, ref_dir = fetch_ref_assemblies(v, log)
+                dest = out / v
+                decompile(ref_dir / "Assembly-CSharp.dll", dest / "src", log)
+                (dest / "SOURCE.txt").write_text(
+                    f"Krafs.Rimworld.Ref {ref_version}; src = signatures only (method bodies are empty), "
+                    "no vanilla Defs\n", encoding="utf-8")
+                targets.append(dest)
+    except RuntimeError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+    for t in targets:
+        n = sum(1 for _ in (t / "src").rglob("*.cs"))
+        log(f"準備完了: {t}  (C# {n} files{', Data/<Core|DLC>/Defs' if (t / 'Data').is_dir() else ''})")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -1189,6 +1297,12 @@ def main(argv=None) -> int:
     dc.add_argument("--versions", nargs="+", help="照合する RimWorld バージョン（既定: About.xml の supportedVersions）")
     dc.add_argument("--json", action="store_true", help="結果を JSON で出力")
     dc.set_defaults(func=cmd_defcheck)
+
+    g = sub.add_parser("gameref", help="エージェントが参照できるバニラ Defs と逆コンパイル済み C# を用意")
+    g.add_argument("--game-dir", help="RimWorld のインストール先（既定: 環境変数 RIMWORLD_DIR か Steam の既定パス）")
+    g.add_argument("--versions", nargs="+", help=f"ゲームが無いとき参照アセンブリを使うバージョン（既定: {LATEST_RIMWORLD_VERSION}）")
+    g.add_argument("-o", "--out", default=".rimworld", help="出力先（既定: ./.rimworld、中身は git 管理外）")
+    g.set_defaults(func=cmd_gameref)
 
     args = ap.parse_args(argv)
     return args.func(args)
