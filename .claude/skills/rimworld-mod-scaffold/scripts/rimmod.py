@@ -763,9 +763,6 @@ def texture_exists(tex_roots: list, tex_path: str, graphic_class: str) -> bool:
         if graphic_class in ("Graphic_Multi", "Graphic_Appearances") or graphic_class.endswith("Multi"):
             if (base.parent / (base.name + "_south.png")).exists() or (base.parent / (base.name + "_north.png")).exists():
                 return True
-        if graphic_class in ("Graphic_Random", "Graphic_StackCount", "Graphic_Flicker", "Graphic_Indexed") and base.is_dir():
-            if any(base.glob("*.png")):
-                return True
         if base.with_suffix(".png").exists() or (base.parent / (base.name + ".png")).exists():
             return True
         if base.is_dir() and any(base.glob("*.png")):
@@ -883,10 +880,9 @@ def cmd_validate(args) -> int:
                             gc = (gd.findtext("graphicClass") or "Graphic_Single").strip()
                             if tp:
                                 texture_refs.append((rel, dn, tp, gc))
-                        for tag in ("uiIconPath",):
-                            for ui in de.iter(tag):
-                                if (ui.text or "").strip():
-                                    texture_refs.append((rel, dn, ui.text.strip(), "Graphic_Single"))
+                        for ui in de.iter("uiIconPath"):
+                            if (ui.text or "").strip():
+                                texture_refs.append((rel, dn, ui.text.strip(), "Graphic_Single"))
                 elif kind == "Patches":
                     if el.tag != "Patch":
                         rep.err(f"{rel}: ルート要素は <Patch> である必要があります（<{el.tag}>）。")
