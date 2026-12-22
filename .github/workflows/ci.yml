@@ -41,6 +41,11 @@ jobs:
       - name: Defcheck generated mod
         run: python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py defcheck "$RUNNER_TEMP/BetterBeds"
 
+      - name: Gameref without a game install (reference assemblies, signatures only)
+        run: |
+          python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py gameref --versions 1.7 -o "$RUNNER_TEMP/rw"
+          test -f "$RUNNER_TEMP/rw/1.7/src/RimWorld/CompProperties_Drug.cs"
+
       - name: Defcheck fixtures (good must pass, bad must report every expected problem)
         run: |
           R=.claude/skills/rimworld-mod-scaffold/scripts/rimmod.py

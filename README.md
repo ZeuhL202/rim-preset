@@ -59,6 +59,22 @@ python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate ./Better
 | `--no-examples` | サンプル Def・テクスチャを生成しない |
 | `--json` | 結果を JSON で出力（AI 向け） |
 
+### ゲームの参照環境（バニラ Defs と C# ソース）
+
+```bash
+python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py gameref --game-dir "C:/Program Files (x86)/Steam/steamapps/common/RimWorld"
+```
+
+エージェントが grep できるように、`.rimworld/<version>/` へ次を用意します（フォルダごと git 管理外になります）。
+
+| 中身 | ゲームがある場合 | ゲームが無い場合（クラウド等） |
+|---|---|---|
+| `Data/<Core, DLC>/Defs` | バニラの Defs をコピー | なし |
+| `src/` | `Assembly-CSharp.dll` を逆コンパイルした全ソース | NuGet の参照アセンブリから逆コンパイル（シグネチャのみ） |
+
+`--game-dir` を省略すると、環境変数 `RIMWORLD_DIR` と Steam の既定パスを探します。逆コンパイルには ilspycmd（初回に自動インストール）と .NET SDK を使います。
+ゲームのファイルを含むため、コミットや再配布はしないでください。
+
 ### Def チェッカー
 
 ```bash
