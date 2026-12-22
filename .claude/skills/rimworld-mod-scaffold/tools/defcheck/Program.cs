@@ -1,7 +1,9 @@
 // defcheck: statically checks a RimWorld mod's Defs XML against RimWorld reference assemblies
 // (e.g. Krafs.Rimworld.Ref) plus the mod's own DLLs, using MetadataLoadContext (nothing is executed).
 //
-// usage: defcheck --refs <refAssemblyDir> --mod <modDir> [--folder <relPath>]... [--asm <dllPath>]... [--json]
+// usage: defcheck --refs <refAssemblyDir> --mod <modDir> [--folder <relPath>]... [--asm <dllPath>]... [--vanilla <dir>]... [--json]
+// --vanilla: folders of vanilla/DLC Defs XML (rimmod.py gameref copies them to .rimworld/<version>/Data);
+// with them, ParentName and references to non-mod defNames are checked too.
 // exit codes: 0 = no problems, 1 = problems found, 2 = usage/setup error (message on stderr)
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -10,12 +12,13 @@ using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
 
-const string Usage = "usage: defcheck --refs <refAssemblyDir> --mod <modDir> [--folder <relPath>]... [--asm <dllPath>]... [--json]";
+const string Usage = "usage: defcheck --refs <refAssemblyDir> --mod <modDir> [--folder <relPath>]... [--asm <dllPath>]... [--vanilla <dir>]... [--json]";
 
 // ---------------------------------------------------------------- arguments
 string refArg = null, modArg = null;
 var folders = new List<string>();
 var asmArgs = new List<string>();
+var vanillaDirs = new List<string>();
 bool json = false;
 for (int i = 0; i < args.Length; i++)
 {
@@ -32,6 +35,7 @@ for (int i = 0; i < args.Length; i++)
             case "--mod": modArg = Next(); break;
             case "--folder": folders.Add(Next()); break;
             case "--asm": asmArgs.Add(Next()); break;
+            case "--vanilla": vanillaDirs.Add(Next()); break;
             case "--json": json = true; break;
             case "-h": case "--help": Console.Error.WriteLine(Usage); return 2;
             default: throw new ArgumentException($"unknown argument '{args[i]}'");
@@ -46,6 +50,8 @@ if (!File.Exists(Path.Combine(refDir, "Assembly-CSharp.dll"))) return Fail($"Ass
 if (!Directory.Exists(modDir)) return Fail($"mod directory not found: {modDir}");
 var asmPaths = asmArgs.Select(Path.GetFullPath).Distinct().ToList();
 foreach (var a in asmPaths) if (!File.Exists(a)) return Fail($"assembly not found: {a}");
+foreach (var v in vanillaDirs) if (!Directory.Exists(v)) return Fail($"vanilla defs directory not found: {v}");
+bool haveVanilla = vanillaDirs.Count > 0;
 
 // ---------------------------------------------------------------- assembly loading
 var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -278,12 +284,14 @@ bool IsAbstract(XElement d) => string.Equals(d.Attribute("Abstract")?.Value?.Tri
 var ownDefs = new HashSet<string>(StringComparer.Ordinal);
 var ownDefNames = new HashSet<string>(StringComparer.Ordinal);
 var ownPrefixes = new HashSet<string>(StringComparer.Ordinal);
+var parentNames = new HashSet<string>(StringComparer.Ordinal); // Name="..." of this mod and vanilla
 string Prefix(string s) { int i = s.IndexOf('_'); return i > 0 ? s.Substring(0, i + 1) : null; }
 foreach (var (file, doc) in docs)
 {
     if (doc.Root?.Name.LocalName != "Defs") continue;
     foreach (var d in doc.Root.Elements())
     {
+        if (d.Attribute("Name")?.Value.Trim() is string pname) parentNames.Add(pname);
         if (IsAbstract(d)) continue; // abstract defs need no defName and are never referenced by defName
         var name = d.Element("defName")?.Value.Trim();
         var t = ResolveDefElement(d);
@@ -295,15 +303,46 @@ foreach (var (file, doc) in docs)
     }
 }
 
-// A def reference whose "Prefix_" matches this mod's defNames is assumed to point at this mod;
-// anything else (no prefix, other prefix) is vanilla/DLC/another mod and is not checked.
-void CheckDefRef(XObject node, string value, Type declared)
+// ---------------------------------------------------------------- vanilla/DLC defs (optional)
+var vanillaDefs = new HashSet<string>(StringComparer.Ordinal);
+var vanillaDefNames = new HashSet<string>(StringComparer.Ordinal);
+foreach (var vdir in vanillaDirs)
+    foreach (var f in Directory.GetFiles(vdir, "*.xml", SearchOption.AllDirectories))
+    {
+        XDocument vd;
+        try { vd = XDocument.Load(f); } catch (Exception) { continue; } // vanilla XML is not ours to report
+        if (vd.Root?.Name.LocalName != "Defs") continue;
+        foreach (var d in vd.Root.Elements())
+        {
+            if (d.Attribute("Name")?.Value.Trim() is string pname) parentNames.Add(pname);
+            var name = d.Element("defName")?.Value.Trim();
+            if (string.IsNullOrEmpty(name)) continue;
+            vanillaDefNames.Add(name);
+            if (ResolveDefElement(d) is Type t && IsDef(t)) vanillaDefs.Add(DefRoot(t).FullName + "/" + name);
+        }
+    }
+
+// MayRequire / MayRequireAnyOf on the element or an ancestor: the target may legitimately be missing.
+bool MayRequire(XElement e) => e.AncestorsAndSelf().Any(a => a.Attribute("MayRequire") != null || a.Attribute("MayRequireAnyOf") != null);
+// shortcut: defs RimWorld generates at runtime (not in any XML) are skipped by prefix; add more if false positives show up.
+string[] impliedPrefixes = { "Make_", "Meat_", "Corpse_", "Blueprint_", "Frame_", "Minified" };
+
+// A reference with this mod's "Prefix_" must be one of this mod's defs. With --vanilla, any other
+// reference must be a vanilla/DLC def; without it, such references are not checked.
+void CheckDefRef(XElement node, string value, Type declared)
 {
     value = value.Trim();
-    if (value.Length == 0 || Prefix(value) is not string p || !ownPrefixes.Contains(p)) return;
+    if (value.Length == 0) return;
     var root = DefRoot(declared);
-    bool found = root == defType ? ownDefNames.Contains(value) : ownDefs.Contains(root.FullName + "/" + value);
-    if (!found) Report(node, $"{declared.Name} '{value}' not found among this mod's defs (typo?)");
+    bool Known(HashSet<string> defs, HashSet<string> names) => root == defType ? names.Contains(value) : defs.Contains(root.FullName + "/" + value);
+    if (Known(ownDefs, ownDefNames)) return;
+    if (Prefix(value) is string p && ownPrefixes.Contains(p))
+    {
+        Report(node, $"{declared.Name} '{value}' not found among this mod's defs (typo?)");
+        return;
+    }
+    if (!haveVanilla || MayRequire(node) || impliedPrefixes.Any(value.StartsWith) || Known(vanillaDefs, vanillaDefNames)) return;
+    Report(node, $"{declared.Name} '{value}' not found in vanilla/DLC defs or this mod (typo, or another mod's def without MayRequire?)");
 }
 
 // ---------------------------------------------------------------- pass 2: structural checks
@@ -387,8 +426,8 @@ void CheckObject(XElement el, Type t)
     }
 }
 
-// ParentName needs no check: a Name="..." in this mod's files is fine, anything else is assumed to be
-// an abstract parent from vanilla/DLC/another mod, which cannot be verified from reference assemblies.
+// ParentName must be a Name="..." of this mod or (with --vanilla) of vanilla/DLC; without --vanilla it
+// cannot be verified, since abstract parents exist only in XML.
 foreach (var (file, doc) in docs)
 {
     curFile = file;
@@ -405,6 +444,8 @@ foreach (var (file, doc) in docs)
         // A concrete def without ParentName cannot inherit a defName, so it must have one.
         if (!IsAbstract(d) && d.Attribute("ParentName") == null && string.IsNullOrWhiteSpace(d.Element("defName")?.Value))
             Report(d, $"<{tag}> has no defName");
+        if (haveVanilla && d.Attribute("ParentName")?.Value.Trim() is string pn && !parentNames.Contains(pn) && !MayRequire(d))
+            Report(d, $"ParentName '{pn}' not found in vanilla/DLC defs or this mod");
         try { CheckObject(d, t); }
         catch (Exception e) when (IsMissingDependency(e)) { }
     }
@@ -417,6 +458,7 @@ if (json)
     var result = new
     {
         refs = refDir,
+        vanilla = haveVanilla,
         files = files.Count,
         defs = defsChecked,
         problems = problems.Select(p => new { file = p.file, line = p.line, message = p.message }).ToList(),

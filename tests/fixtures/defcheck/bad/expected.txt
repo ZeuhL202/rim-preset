@@ -6,3 +6,6 @@ HediffDef 'Fix_Relaxd' not found among this mod's defs
 ThingDef 'Fix_Hrb' not found among this mod's defs
 ThingDef 'Fix_Herbb' not found among this mod's defs
 <item> in list of ThingDef: expected <li>
+ParentName 'ResourseBase' not found in vanilla/DLC defs
+StatDef 'MarketValu' not found in vanilla/DLC defs
+ThingCategoryDef 'PlantMater' not found in vanilla/DLC defs
