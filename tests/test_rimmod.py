@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -81,6 +82,16 @@ class GeneratorTests(unittest.TestCase):
                            "-o", self.tmp / "m")
         self.assertEqual(code, 0, err)
 
+    def test_bad_versions_give_an_error_not_a_crash(self):
+        code, _, err = run("new", "--name", "X Mod", "--author", "A", "--versions", "1.7a", "-o", self.tmp / "m")
+        self.assertEqual(code, 2)
+        self.assertIn("1.7a", err)
+        spec = self.tmp / "spec.json"
+        spec.write_text(json.dumps({"name": "Y Mod", "author": "A", "versions": "1.6"}), encoding="utf-8")
+        code, stdout, err = run("new", "--spec", spec, "-o", self.tmp / "m2", "--json")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(stdout)["versions"], ["1.6"])
+
     def test_refuses_non_empty_output(self):
         self.new()
         code, _, _ = run("new", "--name", "Better Beds", "--author", "Zeuhl", "-o", self.tmp / "Mod")
@@ -119,6 +130,64 @@ class GameRefHelperTests(unittest.TestCase):
             self.assertEqual(rimmod.game_version(mac), "1.7")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class GameRefSafetyTests(unittest.TestCase):
+    def test_refuses_non_empty_folder_and_keeps_its_gitignore(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / ".gitignore").write_text("bin/\n", encoding="utf-8")
+            code, _, err = run("gameref", "-o", tmp)
+            self.assertEqual(code, 2)
+            self.assertIn("空ではありません", err)
+            self.assertEqual((tmp / ".gitignore").read_text(encoding="utf-8"), "bin/\n")
+            self.assertEqual(sorted(p.name for p in tmp.iterdir()), [".gitignore"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_copies_vanilla_defs_from_a_game_install(self):
+        tmp = Path(tempfile.mkdtemp())
+        orig = rimmod.decompile
+        try:
+            game = tmp / "RimWorld"
+            (game / "Data/Core/Defs/Items").mkdir(parents=True)
+            (game / "Data/Core/Defs/Items/A.xml").write_text("<Defs/>", encoding="utf-8")
+            (game / "Data/Odyssey/Patches").mkdir(parents=True)
+            (game / "Data/Core/Languages").mkdir()
+            (game / "Version.txt").write_text("1.7.5041 rev1", encoding="utf-8")
+            (game / "RimWorldWin64_Data/Managed").mkdir(parents=True)
+            (game / "RimWorldWin64_Data/Managed/Assembly-CSharp.dll").write_bytes(b"")
+            seen = []
+
+            def fake_decompile(dll, out, log):
+                seen.append(dll)
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "X.cs").write_text("", encoding="utf-8")
+            rimmod.decompile = fake_decompile
+            code, _, err = run("gameref", "--game-dir", game, "-o", tmp / "out")
+            self.assertEqual(code, 0, err)
+            dest = tmp / "out/1.7"
+            self.assertTrue((dest / "Data/Core/Defs/Items/A.xml").is_file())
+            self.assertTrue((dest / "Data/Odyssey/Patches").is_dir())
+            self.assertFalse((dest / "Data/Core/Languages").exists())
+            self.assertEqual(seen, [game / "RimWorldWin64_Data/Managed/Assembly-CSharp.dll"])
+            self.assertEqual((tmp / "out/.gitignore").read_text(encoding="utf-8"), "*\n")
+            code, _, err = run("gameref", "--game-dir", game, "-o", tmp / "out")  # rerun into its own folder
+            self.assertEqual(code, 0, err)
+        finally:
+            rimmod.decompile = orig
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_default_output_is_outside_the_mod(self):
+        old = os.environ.get("RIMMOD_CACHE")
+        os.environ["RIMMOD_CACHE"] = "/x/cache"
+        try:
+            self.assertEqual(rimmod.gameref_dir(), Path("/x/cache/gameref"))
+        finally:
+            if old is None:
+                del os.environ["RIMMOD_CACHE"]
+            else:
+                os.environ["RIMMOD_CACHE"] = old
 
 
 class ValidatorTests(unittest.TestCase):
@@ -168,6 +237,28 @@ class ValidatorTests(unittest.TestCase):
             '<baseMoodEffect>1</baseMoodEffect></li></stages></ThoughtDef></Defs>', encoding="utf-8")
         _, stdout, _ = run("validate", self.mod, "--json")
         self.assertFalse(any("TestMod_T" in w for w in json.loads(stdout)["warnings"]))
+
+    def test_nested_patch_operation_without_xpath(self):
+        (self.mod / "Common/Patches/Seq.xml").write_text(
+            '<Patch><Operation Class="PatchOperationSequence"><operations>'
+            '<li Class="PatchOperationAdd"><value/></li></operations></Operation></Patch>', encoding="utf-8")
+        self.assertTrue(any("PatchOperationAdd に <xpath>" in e for e in self.errors()))
+
+    def test_duplicate_between_common_and_version_folder(self):
+        dup = ('<Defs><ThingDef ParentName="ResourceBase"><defName>TestMod_ExampleResource</defName>'
+               '<label>x</label></ThingDef></Defs>')
+        (self.mod / "1.7/Defs/Dup.xml").write_text(dup, encoding="utf-8")
+        self.assertTrue(any("重複" in e for e in self.errors()))
+
+    def test_same_def_in_two_version_folders_is_fine(self):
+        code, _, err = run("new", "--name", "Two Mod", "--author", "Me", "--versions", "1.6", "1.7",
+                           "--no-examples", "-o", self.tmp / "two")
+        self.assertEqual(code, 0, err)
+        d = '<Defs><ThingDef><defName>TwoMod_X</defName><label>x</label></ThingDef></Defs>'
+        for v in ("1.6", "1.7"):
+            (self.tmp / "two" / v / "Defs/X.xml").write_text(d, encoding="utf-8")
+        _, stdout, _ = run("validate", self.tmp / "two", "--json")
+        self.assertEqual(json.loads(stdout)["errors"], [])
 
     def test_missing_texture_is_warning(self):
         (self.mod / "Common/Textures/TestMod/Things/ExampleResource.png").unlink()

@@ -49,12 +49,12 @@ python3 <skill>/scripts/rimmod.py new \
 サンプルが不要なら `--no-examples`。
 
 ### 3. 要望に合わせて作り込む
-**まずゲームの参照環境を用意する**（Mod のルートで一度だけ。既に `.rimworld/` があれば不要）:
+**まずゲームの参照環境を用意する**（一度だけ。既に `~/.cache/rimmod/gameref/` があれば不要）:
 ```bash
 python3 <skill>/scripts/rimmod.py gameref                         # RimWorld を自動検出（環境変数 RIMWORLD_DIR / Steam 既定パス）
 python3 <skill>/scripts/rimmod.py gameref --game-dir "D:/Games/RimWorld"
 ```
-`.rimworld/<version>/` に次ができる（中身は自動で git 管理外。**ゲームのファイルなのでコミット・再配布しない**）:
+`~/.cache/rimmod/gameref/<version>/`（環境変数 `RIMMOD_CACHE` があれば `$RIMMOD_CACHE/gameref/`）に次ができる。Mod フォルダの外に置くのは、Mod と一緒に `Mods/` へコピーされたり Workshop に上がったりしないため。**ゲームのファイルなので、Mod フォルダやリポジトリにコピーしない**:
 - `Data/<Core|DLC名>/Defs/` … バニラの Defs（ゲームがある場合のみ）。`ParentName`・defName・フィールドの実例はここを grep して確かめる。
 - `src/` … `Assembly-CSharp.dll` を逆コンパイルした C#（1 型 1 ファイル、名前空間ごとのフォルダ）。API やシグネチャはここを grep して確かめる。
 - `SOURCE.txt` … 出どころ。ゲームが無い環境では NuGet の参照アセンブリから作るため、`src/` は**シグネチャのみ（メソッド本体なし）**で、バニラ Defs は無い。
@@ -65,7 +65,7 @@ python3 <skill>/scripts/rimmod.py gameref --game-dir "D:/Games/RimWorld"
 - 既存 Def の変更は上書きせず `Common/Patches/` の PatchOperation で。
 - プレイヤーに見える文字列: Def の label/description は英語で書き、日本語は `Languages/Japanese/DefInjected/<DefType>/` に。C# の文字列は `Keyed` + `.Translate()`。
 - 新しいテクスチャが必要なら、仮画像を置くかユーザーに用意を依頼する（パスを明示）。サンプル用 `ExampleResource` が不要になったら Def・テクスチャ・DefOf・翻訳をまとめて削除する。
-- 親 Def（`ParentName`）やバニラの defName は、`.rimworld/<version>/Data/*/Defs` を grep して実在を確かめてから使う。バニラ Defs が無い環境では、リファレンスの一覧から選び、ユーザーにゲームでの確認を依頼する。
+- 親 Def（`ParentName`）やバニラの defName は、`~/.cache/rimmod/gameref/<version>/Data/*/Defs` を grep して実在を確かめてから使う。バニラ Defs が無い環境では、リファレンスの一覧から選び、ユーザーにゲームでの確認を依頼する。
 
 ### 4. 検証する（必須）
 ```bash
@@ -89,7 +89,7 @@ About.xml の対応バージョンごとに、NuGet から参照アセンブリ�
 - `Class="..."` の型が存在し、代入可能か（Mod 自身の DLL の型も解決する）
 - Mod 自身の Def への参照の打ち間違い（例: `HerbalTea_Relaxd`）
 - リストの子が `<li>` か
-- `.rimworld/<version>/Data`（`gameref` の出力）があれば、`ParentName` とバニラ/DLC の defName への参照（StatDef 名、カテゴリ、作業台など）も照合する。`MayRequire` 付きの参照と、実行時に生成される Def（`Make_` レシピなど）は対象外
+- `gameref` の出力（`<version>/Data`）があれば、`ParentName` とバニラ/DLC の defName への参照（StatDef 名、カテゴリ、作業台など）も照合する。`MayRequire` 付きの参照と、実行時に生成される Def（`Make_` レシピなど）は対象外
 
 **問題 0 になるまで直す。** バニラ Defs が無い環境（クラウド等）では `ParentName` とバニラの defName は検査されない（結果に NOTE が出る）。その場合、不確かなものはユーザーにゲームでの確認を依頼する。依存 Mod の Def を参照するときは `MayRequire` を付ける（付けないと「not found」と報告される）。
 `dotnet` が無い場合、Linux（クラウド環境を含む）なら `apt-get install -y dotnet-sdk-10.0`（root でなければ `sudo`）で入れてから続ける。入れられない環境では、ビルドと Def 照合が未実施であることを報告する。
