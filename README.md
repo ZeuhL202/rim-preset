@@ -65,7 +65,7 @@ python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py validate ./Better
 python3 .claude/skills/rimworld-mod-scaffold/scripts/rimmod.py gameref --game-dir "C:/Program Files (x86)/Steam/steamapps/common/RimWorld"
 ```
 
-エージェントが grep できるように、`.rimworld/<version>/` へ次を用意します（フォルダごと git 管理外になります）。
+エージェントが grep できるように、`~/.cache/rimmod/gameref/<version>/` へ次を用意します。Mod フォルダの外に置くので、Mod と一緒にコピーされたり Workshop に上がったりしません（`-o` で別の場所も指定できますが、空のフォルダに限ります）。
 
 | 中身 | ゲームがある場合 | ゲームが無い場合（クラウド等） |
 |---|---|---|
@@ -90,7 +90,7 @@ About.xml の対応バージョンごとに、そのバージョンで読み込�
 - Mod 自身の Def への参照の打ち間違い（`HerbalTea_Relaxd` など）
 - リストの子が `<li>` でない
 
-`gameref` でゲームから `.rimworld/<version>/Data` を用意してあれば、`ParentName` とバニラ/DLC の defName への参照（`<MarketValu>` のような StatDef 名の打ち間違いなど）も照合します（別の場所なら `--gameref` で指定）。
+`gameref` でゲームからバニラ Defs を用意してあれば、`ParentName` とバニラ/DLC の defName への参照（`<MarketValu>` のような StatDef 名の打ち間違いなど）も照合します（別の場所なら `--gameref` で指定）。
 
 .NET 10 SDK が必要です。ゲームが無い環境ではバニラ Defs との照合は行われません。
 

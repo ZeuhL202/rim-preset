@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -119,6 +120,31 @@ class GameRefHelperTests(unittest.TestCase):
             self.assertEqual(rimmod.game_version(mac), "1.7")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class GameRefSafetyTests(unittest.TestCase):
+    def test_refuses_non_empty_folder_and_keeps_its_gitignore(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / ".gitignore").write_text("bin/\n", encoding="utf-8")
+            code, _, err = run("gameref", "-o", tmp)
+            self.assertEqual(code, 2)
+            self.assertIn("空ではありません", err)
+            self.assertEqual((tmp / ".gitignore").read_text(encoding="utf-8"), "bin/\n")
+            self.assertEqual(sorted(p.name for p in tmp.iterdir()), [".gitignore"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_default_output_is_outside_the_mod(self):
+        old = os.environ.get("RIMMOD_CACHE")
+        os.environ["RIMMOD_CACHE"] = "/x/cache"
+        try:
+            self.assertEqual(rimmod.gameref_dir(), Path("/x/cache/gameref"))
+        finally:
+            if old is None:
+                del os.environ["RIMMOD_CACHE"]
+            else:
+                os.environ["RIMMOD_CACHE"] = old
 
 
 class ValidatorTests(unittest.TestCase):

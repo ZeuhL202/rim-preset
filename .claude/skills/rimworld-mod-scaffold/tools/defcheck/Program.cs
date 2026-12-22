@@ -2,7 +2,7 @@
 // (e.g. Krafs.Rimworld.Ref) plus the mod's own DLLs, using MetadataLoadContext (nothing is executed).
 //
 // usage: defcheck --refs <refAssemblyDir> --mod <modDir> [--folder <relPath>]... [--asm <dllPath>]... [--vanilla <dir>]... [--json]
-// --vanilla: folders of vanilla/DLC Defs XML (rimmod.py gameref copies them to .rimworld/<version>/Data);
+// --vanilla: folders of vanilla/DLC Defs XML (rimmod.py gameref copies them to ~/.cache/rimmod/gameref/<version>/Data);
 // with them, ParentName and references to non-mod defNames are checked too.
 // exit codes: 0 = no problems, 1 = problems found, 2 = usage/setup error (message on stderr)
 using System.Reflection;

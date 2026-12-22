@@ -8,7 +8,7 @@ RimWorld Mod `ZeuhL.HerbalTea`（対応: 1.6, 1.7）。
 - テクスチャは `Common/Textures/HerbalTea/...`。`texPath` は Textures/ からの相対パスで拡張子なし。
 - プレイヤーに見える文字列は `Languages/<言語>/Keyed`（C# 用）か `DefInjected`（Def の label/description 用）に置く。
 - 既存 Def の変更は Def を上書きせず `Patches/` の PatchOperation で行う。
-- バニラの Defs や RimWorld の C# を確かめるときは `.rimworld/<version>/Data/*/Defs` と `.rimworld/<version>/src` を grep する。無ければ `python3 <skill>/scripts/rimmod.py gameref` で用意する（git 管理外、コミット禁止）。
+- バニラの Defs や RimWorld の C# を確かめるときは `~/.cache/rimmod/gameref/<version>/Data/*/Defs` と `.../src` を grep する。無ければ `python3 <skill>/scripts/rimmod.py gameref` で用意する（ゲームのファイルなので、Mod フォルダやリポジトリにコピーしない）。
 
 ## C#
 - ソース: `Source/HerbalTea/`、名前空間 `HerbalTea`。エントリポイントは `HerbalTeaMod`。

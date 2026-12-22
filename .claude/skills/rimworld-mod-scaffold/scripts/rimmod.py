@@ -12,7 +12,7 @@ Examples:
   python3 rimmod.py new --spec spec.json
   python3 rimmod.py validate ./BetterBeds
   python3 rimmod.py defcheck ./BetterBeds
-  python3 rimmod.py gameref                      # .rimworld/ に参照用のバニラ Defs と C# ソースを用意
+  python3 rimmod.py gameref                      # ~/.cache/rimmod/gameref/ に参照用のバニラ Defs と C# ソースを用意
 """
 
 from __future__ import annotations
@@ -616,7 +616,7 @@ RimWorld Mod `{c.package_id}`（対応: {', '.join(c.versions)}）。
 - テクスチャは `Common/Textures/{c.prefix}/...`。`texPath` は Textures/ からの相対パスで拡張子なし。
 - プレイヤーに見える文字列は `Languages/<言語>/Keyed`（C# 用）か `DefInjected`（Def の label/description 用）に置く。
 - 既存 Def の変更は Def を上書きせず `Patches/` の PatchOperation で行う。
-- バニラの Defs や RimWorld の C# を確かめるときは `.rimworld/<version>/Data/*/Defs` と `.rimworld/<version>/src` を grep する。無ければ `python3 <skill>/scripts/rimmod.py gameref` で用意する（git 管理外、コミット禁止）。
+- バニラの Defs や RimWorld の C# を確かめるときは `~/.cache/rimmod/gameref/<version>/Data/*/Defs` と `.../src` を grep する。無ければ `python3 <skill>/scripts/rimmod.py gameref` で用意する（ゲームのファイルなので、Mod フォルダやリポジトリにコピーしない）。
 {cs}
 ## 検証
 変更後は rimworld-mod-scaffold スキルの検証を実行する:
@@ -1124,7 +1124,7 @@ def cmd_defcheck(args) -> int:
             cmd += ["--folder", f]
         for a in asms:
             cmd += ["--asm", str(a)]
-        vanilla = Path(args.gameref or root / ".rimworld").resolve() / v / "Data"
+        vanilla = Path(args.gameref or gameref_dir()).resolve() / v / "Data"
         if vanilla.is_dir():
             cmd += ["--vanilla", str(vanilla)]
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -1169,6 +1169,11 @@ STEAM_GAME_DIRS = [
     "~/.local/share/Steam/steamapps/common/RimWorld",
     "~/Library/Application Support/Steam/steamapps/common/RimWorld",
 ]
+
+
+def gameref_dir() -> Path:
+    # Outside any mod folder, so game files are never copied into Mods/ or uploaded with a mod.
+    return rimmod_cache() / "gameref"
 
 
 def find_game_dir(explicit):
@@ -1216,14 +1221,21 @@ def decompile(dll: Path, out: Path, log) -> None:
 
 def cmd_gameref(args) -> int:
     log = print
-    out = Path(args.out).resolve()
+    out = Path(args.out or gameref_dir()).resolve()
+    marker = out / ".gitignore"
+    # Only an empty folder or one made by gameref (its .gitignore is "*"): never a mod or repo folder.
+    if out.exists() and any(out.iterdir()) and not (
+            marker.is_file() and marker.read_text(encoding="utf-8", errors="replace") == "*\n"):
+        print(f"ERROR: {out} は空ではありません。gameref 専用のフォルダを指定してください（既存の Mod やリポジトリは不可）。",
+              file=sys.stderr)
+        return 2
     game = find_game_dir(args.game_dir)
     if args.game_dir and not game:
         print(f"ERROR: {args.game_dir} に RimWorld（Data/Core/Defs）が見つかりません。", file=sys.stderr)
         return 2
     out.mkdir(parents=True, exist_ok=True)
     # Game files must never be committed or redistributed: ignore the whole folder.
-    (out / ".gitignore").write_text("*\n", encoding="utf-8")
+    marker.write_text("*\n", encoding="utf-8")
     try:
         if game:
             ver = game_version(game)
@@ -1300,14 +1312,14 @@ def main(argv=None) -> int:
     dc = sub.add_parser("defcheck", help="Defs XML を RimWorld の実際の C# 型と照合（.NET 10 SDK が必要）")
     dc.add_argument("path", help="Mod のルートフォルダ")
     dc.add_argument("--versions", nargs="+", help="照合する RimWorld バージョン（既定: About.xml の supportedVersions）")
-    dc.add_argument("--gameref", help="gameref の出力先（既定: <Mod>/.rimworld）。<version>/Data があればバニラ Defs とも照合")
+    dc.add_argument("--gameref", help="gameref の出力先（既定: ~/.cache/rimmod/gameref）。<version>/Data があればバニラ Defs とも照合")
     dc.add_argument("--json", action="store_true", help="結果を JSON で出力")
     dc.set_defaults(func=cmd_defcheck)
 
     g = sub.add_parser("gameref", help="エージェントが参照できるバニラ Defs と逆コンパイル済み C# を用意")
     g.add_argument("--game-dir", help="RimWorld のインストール先（既定: 環境変数 RIMWORLD_DIR か Steam の既定パス）")
     g.add_argument("--versions", nargs="+", help=f"ゲームが無いとき参照アセンブリを使うバージョン（既定: {LATEST_RIMWORLD_VERSION}）")
-    g.add_argument("-o", "--out", default=".rimworld", help="出力先（既定: ./.rimworld、中身は git 管理外）")
+    g.add_argument("-o", "--out", help="出力先（既定: ~/.cache/rimmod/gameref）。既存のフォルダは指定できない")
     g.set_defaults(func=cmd_gameref)
 
     args = ap.parse_args(argv)
