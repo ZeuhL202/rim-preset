@@ -152,7 +152,9 @@ class Config:
         self.package_id: str = (d.get("packageId") or "").strip() or (
             f"{author_part}.{self.code_name}" if author_part and self.code_name else "")
         versions = d.get("versions") or [LATEST_RIMWORLD_VERSION]
-        self.versions: list = sorted({str(v).strip() for v in versions}, key=lambda v: [int(p) for p in v.split(".")])
+        if isinstance(versions, str):
+            versions = [versions]
+        self.versions: list = sorted({str(v).strip() for v in versions}, key=version_key)
         self.harmony: bool = bool(d.get("harmony"))
         self.settings: bool = bool(d.get("settings"))
         self.csharp: bool = bool(d.get("csharp")) or self.harmony or self.settings
@@ -755,29 +757,6 @@ def parse_xml(path: Path, rep: Report, root: Path):
         return None
 
 
-def content_dirs(root: Path, rep: Report) -> list:
-    """Folders RimWorld would load, per LoadFolders.xml (union over all versions)."""
-    lf = root / "LoadFolders.xml"
-    dirs = []
-    if lf.exists():
-        el = parse_xml(lf, rep, root)
-        if el is not None:
-            for ver in el:
-                for li in ver.findall("li"):
-                    d = (li.text or "").strip().strip("/")
-                    dp = root / d if d else root
-                    if not dp.is_dir():
-                        rep.err(f"LoadFolders.xml: <{ver.tag}> のフォルダ '{li.text}' が存在しません。")
-                    elif dp not in dirs:
-                        dirs.append(dp)
-    else:
-        dirs.append(root)
-        for child in root.iterdir():
-            if child.is_dir() and (VERSION_RE.match(child.name) or child.name == "Common"):
-                dirs.append(child)
-    return dirs
-
-
 def texture_exists(tex_roots: list, tex_path: str, graphic_class: str) -> bool:
     for t in tex_roots:
         base = t / tex_path
@@ -846,17 +825,22 @@ def cmd_validate(args) -> int:
         if not txt.isdigit():
             rep.err("About/PublishedFileId.txt は数字のみである必要があります。")
 
-    # --- LoadFolders
-    dirs = content_dirs(root, rep)
+    # --- LoadFolders: the folders each supported version loads (same rule as defcheck)
     lf = root / "LoadFolders.xml"
-    if lf.exists() and supported:
-        try:
-            tags = {c.tag[1:] for c in ET.parse(lf).getroot() if c.tag.startswith("v")}
-        except ET.ParseError:
-            tags = set()
-        for v in supported:
-            if v not in tags:
-                rep.warn(f"LoadFolders.xml に v{v} がありません（そのバージョンでは既定のフォルダ規則で読み込まれます）。")
+    lf_root = parse_xml(lf, rep, root) if lf.exists() else None
+    versions = [v for v in supported if VERSION_RE.match(v)] or [LATEST_RIMWORLD_VERSION]
+    loaded = {}  # version -> set of content folder paths
+    for v in versions:
+        if lf_root is not None and lf_root.find(f"v{v}") is None:
+            rep.warn(f"LoadFolders.xml に v{v} がありません（そのバージョンでは既定のフォルダ規則で読み込まれます）。")
+        loaded[v] = set()
+        for f in load_folders_for(root, v):
+            dp = root if f == "/" else root / f
+            if dp.is_dir():
+                loaded[v].add(dp)
+            else:
+                rep.err(f"LoadFolders.xml: <v{v}> のフォルダ '{f}' が存在しません。")
+    dirs = sorted(set().union(*loaded.values()))
 
     # --- XML files
     def_names: dict = {}
@@ -888,10 +872,7 @@ def cmd_validate(args) -> int:
                             continue
                         if not DEF_NAME_RE.match(dn):
                             rep.err(f"{rel}: defName '{dn}' に使えない文字があります（英数字, _, - のみ）。")
-                        key = (de.tag, dn)
-                        if key in def_names and def_names[key][1] == d:
-                            rep.err(f"{rel}: {de.tag} '{dn}' が重複しています（{def_names[key][2]} にも定義）。")
-                        def_names.setdefault(key, (None, d, rel))
+                        def_names.setdefault((de.tag, dn), []).append((d, rel))
                         # ThoughtDef は stages の各 li に label を持つのが普通なので、それがあれば良しとする
                         stage_labels = de.tag == "ThoughtDef" and de.find("stages/li/label") is not None
                         if not abstract and not stage_labels and de.find("label") is None and de.tag in (
@@ -918,7 +899,7 @@ def cmd_validate(args) -> int:
                         elif not op.get("Class"):
                             rep.err(f"{rel}: <Operation> に Class 属性がありません。")
                         else:
-                            for sub in op.iter("Operation"):
+                            for sub in op.iter():  # nested ops are <li>/<match>/<nomatch> with Class=
                                 cls = sub.get("Class", "")
                                 needs_xpath = cls in ("PatchOperationAdd", "PatchOperationInsert", "PatchOperationRemove",
                                                       "PatchOperationReplace", "PatchOperationAttributeAdd",
@@ -936,10 +917,18 @@ def cmd_validate(args) -> int:
                         for k in el:
                             if not isinstance(k.tag, str):
                                 continue
-                            kk = (lang, k.tag)
-                            if kk in keyed and keyed[kk][0] == d:
-                                rep.err(f"{rel}: 翻訳キー '{k.tag}' が重複しています（{keyed[kk][1]} にも定義）。")
-                            keyed.setdefault(kk, (d, rel))
+                            keyed.setdefault((lang, k.tag), []).append((d, rel))
+
+    # Duplicates only matter between files that one game version loads together (e.g. Common + 1.7).
+    dup_msgs = []
+    for (kind, name), occ in list(def_names.items()) + [(("翻訳キー " + k[0], k[1]), o) for k, o in keyed.items()]:
+        for v in versions:
+            rels = [str(rel) for d, rel in occ if d in loaded[v]]
+            msg = f"{rels[-1] if rels else ''}: {kind} '{name}' が重複しています（{', '.join(rels[:-1])} にも定義）。"
+            if len(rels) > 1 and msg not in dup_msgs:
+                dup_msgs.append(msg)
+    for m in dup_msgs:
+        rep.err(m)
 
     for rel, dn, tp, gc in texture_refs:
         if not texture_exists(tex_roots, tp, gc):
