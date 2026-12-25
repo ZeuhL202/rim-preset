@@ -1,4 +1,4 @@
-# rim-preset
+# rimworld-mod-scaffold
 
 RimWorld の Mod プロジェクトのひな形を **AI（Claude Code）が自動生成する**ためのスキルとジェネレーターです。
 [RimWorld Wiki の Modding Tutorials](https://rimworldwiki.com/wiki/Modding_Tutorials) の構成（About.xml / LoadFolders / Defs / Patches / Languages / C# + Harmony）に沿ったプロジェクトを作り、
