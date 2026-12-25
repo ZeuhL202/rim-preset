@@ -1,6 +1,6 @@
 ---
 name: rimworld-mod-scaffold
-description: RimWorld の Mod プロジェクトのひな形（About.xml, LoadFolders.xml, Defs, Patches, Languages, Textures, C#/Harmony プロジェクト）を生成し、要望に合わせて中身を作り込み、静的検証とビルドまで行う。ユーザーが「RimWorld の Mod を作りたい」「Mod のひな形/テンプレート」「新しい Mod プロジェクト」「アイテム/建物/武器を追加する Mod」等を求めたとき、または既存 RimWorld Mod フォルダの検証を求めたときに使う。
+description: RimWorld の Mod プロジェクトのひな形（About.xml, LoadFolders.xml, Defs, Patches, Languages, Textures, C#/Harmony プロジェクト）を生成し、要望に合わせて中身を作り込み、静的検証とビルドまで行う。ユーザーが「RimWorld の Mod を作りたい」「Mod のひな形/テンプレート」「新しい Mod プロジェクト」「アイテム/建物/武器を追加する Mod」等を求めたとき、既存 RimWorld Mod フォルダの検証を求めたとき、または Mod に日本語訳を追加・修正するときに使う。
 ---
 
 # RimWorld Mod スキャフォルダー
@@ -10,6 +10,7 @@ RimWorld Mod の新規プロジェクトを、決定的なジェネレーター�
 
 - ジェネレーター: `scripts/rimmod.py`（このファイルと同じフォルダ基準のパス）
 - モッディング知識: `references/modding-reference.md`（Def/パッチ/C#/Harmony/翻訳の正しい書き方）。**中身を書き足す前に必ず該当節を読む。**
+- 日本語訳の規則: `references/japanese-translation.md`（文体、句読点、文章量、フレーバーの頻度）。**日本語訳を書く前に必ず読む。**
 - 仕様ファイルの例: `assets/example-spec.json`
 - Def チェッカー: `tools/defcheck/`（.NET ツール。`rimmod.py defcheck` から自動でビルド・実行される）
 - 完成例: リポジトリの `examples/HerbalTea/`（このスキルで生成して作り込んだ Mod）
@@ -96,6 +97,9 @@ About.xml の対応バージョンごとに、NuGet から参照アセンブリ�
 
 ### 5. 報告する
 生成先、packageId、対応バージョン、追加した Def/クラス、検証・ビルド・Def 照合の結果、ユーザーがやること（テクスチャ差し替え、Preview.png 差し替え、`Mods/` へのコピーとゲーム内テスト）を日本語で簡潔に伝える。
+
+## 既存 Mod に日本語訳を追加するとき
+`references/japanese-translation.md` を読み、原文（Defs と `Languages/English`）と対訳にして `Languages/Japanese/` に書く。最後に同文書の §9 を確認し、`validate` を実行する。
 
 ## 既存 Mod の検証だけを頼まれたとき
 `validate`（と、`dotnet` があれば `defcheck`）を実行し、エラー/警告を日本語で説明して修正案を出す（修正はユーザーの了承後）。

@@ -1049,9 +1049,9 @@ Common/Languages/
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <MyMod_EnableFeature>機能を有効にする</MyMod_EnableFeature>
-  <MyMod_EnableFeatureDesc>この機能をオンにします。</MyMod_EnableFeatureDesc>
+  <MyMod_EnableFeatureDesc>この機能をオンにします.</MyMod_EnableFeatureDesc>
   <MyMod_Multiplier>倍率: {0}</MyMod_Multiplier>
-  <MyMod_Activated>{PAWN_labelShort}がウィジェットを起動しました。</MyMod_Activated>
+  <MyMod_Activated>{PAWN_labelShort}がウィジェットを起動しました.</MyMod_Activated>
 </LanguageData>
 ```
 
@@ -1062,15 +1062,16 @@ Common/Languages/
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <MyMod_Widget.label>ウィジェット</MyMod_Widget.label>
-  <MyMod_Widget.description>小さな機械部品。</MyMod_Widget.description>
+  <MyMod_Widget.description>小さな機械部品です.</MyMod_Widget.description>
   <MyMod_Blade.tools.0.label>柄</MyMod_Blade.tools.0.label>
   <MyMod_Blade.tools.1.label>刃</MyMod_Blade.tools.1.label>
   <MyMod_Make_Widget.label>ウィジェットを作る</MyMod_Make_Widget.label>
-  <MyMod_Make_Widget.jobString>ウィジェットを製作中。</MyMod_Make_Widget.jobString>
+  <MyMod_Make_Widget.jobString>ウィジェットを製作中</MyMod_Make_Widget.jobString>
 </LanguageData>
 ```
 
 - `TraitDef` は `MyMod_Tinkerer.degreeDatas.0.label`、`ThoughtDef` と `HediffDef` は `X.stages.0.label` のように、リストはインデックスで指定する。
+- 日本語訳の文体、句読点、文章量、フレーバーの規則は `japanese-translation.md` に従う。
 - 開発モードでは、メニューの翻訳ツール（Translation report など）で、欠けているキーを確認できる。
 
 ---
