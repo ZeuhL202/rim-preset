@@ -3,7 +3,7 @@
 
   <!-- recipeMaker から自動生成されるレシピ（defName = Make_ + ThingDef の defName） -->
   <Make_HerbalTea_Tea.label>ハーブティーを淹れる</Make_HerbalTea_Tea.label>
-  <Make_HerbalTea_Tea.description>ハーブティーを淹れる。</Make_HerbalTea_Tea.description>
-  <Make_HerbalTea_Tea.jobString>ハーブティーを淹れている。</Make_HerbalTea_Tea.jobString>
+  <Make_HerbalTea_Tea.description>ハーブティーを淹れます.</Make_HerbalTea_Tea.description>
+  <Make_HerbalTea_Tea.jobString>ハーブティーを淹れている</Make_HerbalTea_Tea.jobString>
 
 </LanguageData>

@@ -302,12 +302,12 @@ def tpl_keyed(c: Config, lang: str) -> str:
     p = c.prefix
     ja = lang == "Japanese"
     entries = {
-        f"{p}_ModLoaded": "{0} を読み込みました。" if ja else "{0} loaded.",
+        f"{p}_ModLoaded": "{0}を読み込みました." if ja else "{0} loaded.",
     }
     if c.settings:
         entries.update({
             f"{p}_Settings_EnableFeature": "機能を有効にする" if ja else "Enable feature",
-            f"{p}_Settings_EnableFeatureDesc": "この Mod の主要機能を有効/無効にします。" if ja else "Enables or disables the main feature of this mod.",
+            f"{p}_Settings_EnableFeatureDesc": "このModの主要機能を有効/無効にします." if ja else "Enables or disables the main feature of this mod.",
             f"{p}_Settings_Multiplier": "倍率: {0}" if ja else "Multiplier: {0}",
             f"{p}_Settings_Reset": "初期値に戻す" if ja else "Reset to defaults",
         })
@@ -320,7 +320,7 @@ def tpl_definjected_ja(c: Config) -> str:
     return XML_HEADER + f"""<LanguageData>
 
   <{p}_ExampleResource.label>サンプル素材</{p}_ExampleResource.label>
-  <{p}_ExampleResource.description>{x(c.name)} が追加するサンプル素材です。</{p}_ExampleResource.description>
+  <{p}_ExampleResource.description>{x(c.name)}が追加するサンプル素材です.</{p}_ExampleResource.description>
 
 </LanguageData>
 """
@@ -617,6 +617,7 @@ RimWorld Mod `{c.package_id}`（対応: {', '.join(c.versions)}）。
 - 全バージョン共通の XML は `Common/`、バージョン固有は `<バージョン>/` に置く（`LoadFolders.xml` 参照）。
 - テクスチャは `Common/Textures/{c.prefix}/...`。`texPath` は Textures/ からの相対パスで拡張子なし。
 - プレイヤーに見える文字列は `Languages/<言語>/Keyed`（C# 用）か `DefInjected`（Def の label/description 用）に置く。
+- 日本語訳は rimworld-mod-scaffold スキルの `references/japanese-translation.md` に従う（句読点は半角 `,` `.`、説明文は「です・ます」、心情は常体）。
 - 既存 Def の変更は Def を上書きせず `Patches/` の PatchOperation で行う。
 - バニラの Defs や RimWorld の C# を確かめるときは `~/.cache/rimmod/gameref/<version>/Data/*/Defs` と `.../src` を grep する。無ければ `python3 <skill>/scripts/rimmod.py gameref` で用意する（ゲームのファイルなので、Mod フォルダやリポジトリにコピーしない）。
 {cs}

@@ -5,6 +5,7 @@ RimWorld Mod のひな形を生成する Claude Code スキル `rimworld-mod-sca
 - スキル本体: `.claude/skills/rimworld-mod-scaffold/`（`SKILL.md`, `scripts/rimmod.py`, `references/modding-reference.md`）
 - ユーザーが RimWorld Mod の作成を依頼したら、このスキルを使う。
 - ユーザー向けの文章は日本語で書く。
+- Mod の日本語訳（テンプレートと `examples/` を含む）は `references/japanese-translation.md` の規則に従う。
 
 ## 開発ルール
 - `rimmod.py` は Python 標準ライブラリのみで書く（AI がどの環境でもそのまま実行できるように）。
